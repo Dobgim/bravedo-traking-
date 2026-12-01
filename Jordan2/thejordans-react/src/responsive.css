@@ -99,3 +99,35 @@ body {
     height: 52px !important;
   }
 }
+
+/* "Live Chat" in the Track & Help widget is a <button>: undo the theme's
+   global button styles so it looks exactly like the other options. */
+#alx-dropdown button.alxw-opt {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 15px 20px;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+  color: inherit;
+  line-height: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 400;
+}
+#alx-dropdown button.alxw-opt:hover {
+  background: #f7f7f7;
+}
+#alx-dropdown button.alxw-opt::before,
+#alx-dropdown button.alxw-opt::after {
+  display: none;
+}
+#alx-dropdown button.alxw-opt .alxw-opt-t span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+}
