@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { loadTawk, openTawkChat } from '../lib/tawk.js';
 
 /**
  * The floating "Track & Help" support widget.
@@ -23,6 +24,8 @@ export default function ContactWidget() {
 
   useEffect(() => {
     setMounted(true);
+    // live chat (Tawk.to): load a few seconds after the page, so it never slows it down
+    const tawkTimer = setTimeout(loadTawk, 4000);
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -46,6 +49,7 @@ export default function ContactWidget() {
     };
 
     return () => {
+      clearTimeout(tawkTimer);
       document.removeEventListener('keydown', onKeyDown);
       delete window.alxToggle;
       delete window.alxSupportCenter;
@@ -75,6 +79,26 @@ export default function ContactWidget() {
             <input type="text" name="code" placeholder="Enter a tracking number" autoComplete="off" required />
             <button type="submit">TRACK</button>
           </form>
+
+          <button
+            type="button"
+            className="alxw-opt"
+            role="menuitem"
+            onClick={() => {
+              toggle(false);
+              openTawkChat();
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="#FE000B">
+              <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-4.5 3.6A.6.6 0 0 1 3.5 21v-3H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.5 7.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm4.5 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm4.5 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" />
+            </svg>
+            <div className="alxw-opt-t">
+              <strong>Live Chat</strong>
+              <span>
+                <span className="alxw-dot"></span>Chat with our team now
+              </span>
+            </div>
+          </button>
 
           <a className="alxw-opt" href="tel:+19045676548" role="menuitem" onClick={() => toggle(false)}>
             <svg viewBox="0 0 24 24" fill="#11194E">

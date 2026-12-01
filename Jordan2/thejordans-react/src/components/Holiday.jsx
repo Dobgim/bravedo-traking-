@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './holiday.css';
 
 /*
@@ -149,6 +149,47 @@ function Snow() {
   return <canvas ref={canvas} className="xmas-snow" aria-hidden="true" />;
 }
 
+// small baubles for the slim garland that stays on screen while scrolling
+const MINI = [
+  [4, 4, 'red', 12],
+  [12, 10, 'gold', 10],
+  [21, 3, 'silver', 11],
+  [30, 8, 'red', 10],
+  [39, 2, 'gold', 12],
+  [48, 9, 'silver', 10],
+  [57, 4, 'red', 12],
+  [66, 10, 'gold', 10],
+  [75, 3, 'red', 11],
+  [84, 8, 'silver', 10],
+  [93, 4, 'gold', 12],
+];
+
+/* A slim garland fixed to the top of the screen once the page is scrolled,
+   so the decorations stay visible (over the sticky header). */
+function StickyGarland() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > 90);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return (
+    <div className={`xmas-mini${shown ? ' is-shown' : ''}`} aria-hidden="true">
+      <div className="xmas-mini__pine" />
+      <ul className="xmas-garland__baubles">
+        {MINI.map(([left, string, color, size], i) => (
+          <li
+            key={i}
+            className={`xmas-bauble xmas-bauble--${color}`}
+            style={{ top: '8px', left: `${left}%`, '--string': `${string}px`, '--size': `${size}px`, '--delay': `${(i % 5) * 0.45}s` }}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Garland + greeting; renders nothing outside the holiday season. */
 export function HolidayBanner() {
   return isHolidaySeason() ? <Garland /> : null;
@@ -163,9 +204,11 @@ export function HolidayEffects() {
     document.documentElement.classList.add('xmas');
     return () => document.documentElement.classList.remove('xmas');
   }, [on]);
-  if (!on || calm) return null;
+  if (!on) return null;
+  if (calm) return <StickyGarland />;
   return (
     <>
+      <StickyGarland />
       <Snow />
       <Sleigh />
     </>
