@@ -2,43 +2,95 @@ import { useEffect, useRef } from 'react';
 import './holiday.css';
 
 /*
- * Christmas decorations (hand-written): a string of twinkling lights with a
- * Season's Greetings ribbon above the header, Santa hats on the logo, and
- * gentle snowfall. They switch themselves on from 1 December to 6 January,
- * so nothing has to be removed after the holidays. Snow never blocks clicks,
- * uses fewer flakes on phones, and is skipped for visitors who prefer
- * reduced motion.
+ * Christmas decorations (hand-written): a pine garland with hanging baubles,
+ * gold stars and a ribbon with the Season's Greetings, Santa's sleigh flying
+ * across the page now and then, Santa hats on the logo, and gentle snowfall.
+ * They switch themselves on from 1 December to 6 January, so nothing has to
+ * be removed after the holidays. Nothing here blocks clicks; motion is
+ * skipped for visitors who prefer reduced motion.
  */
 export function isHolidaySeason(d = new Date()) {
   return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 }
 
-const BULBS = ['#ff3b3b', '#ffd23f', '#3ddc84', '#3fa9ff', '#ff7ad9'];
+// [position %, string length px, colour, size px]
+const BAUBLES = [
+  [3, 10, 'red', 20],
+  [9, 22, 'gold', 16],
+  [15, 6, 'silver', 18],
+  [21, 18, 'red', 15],
+  [27, 8, 'gold', 21],
+  [33, 24, 'red', 16],
+  [67, 22, 'gold', 16],
+  [73, 8, 'red', 21],
+  [79, 18, 'silver', 15],
+  [85, 6, 'gold', 18],
+  [91, 22, 'red', 16],
+  [97, 10, 'gold', 20],
+];
+const STARS = [6, 18, 30, 70, 82, 94];
 
-function Lights() {
-  const count = 40;
+function Garland() {
   return (
-    <div className="xmas-lights" role="note" aria-label="Season's Greetings from WorldBridgeXpress">
-      <svg className="xmas-lights__wire" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 4 Q 12.5 18 25 4 T 50 4 T 75 4 T 100 4 T 125 4 T 150 4 T 175 4 T 200 4 T 225 4 T 250 4 T 275 4 T 300 4 T 325 4 T 350 4 T 375 4 T 400 4 T 425 4 T 450 4 T 475 4 T 500 4 T 525 4 T 550 4 T 575 4 T 600 4 T 625 4 T 650 4 T 675 4 T 700 4 T 725 4 T 750 4 T 775 4 T 800 4 T 825 4 T 850 4 T 875 4 T 900 4 T 925 4 T 950 4 T 975 4 T 1000 4" />
-      </svg>
-      <ul className="xmas-lights__bulbs" aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <li key={i} style={{ '--bulb': BULBS[i % BULBS.length], '--delay': `${(i % 7) * 0.35}s` }} />
+    <div className="xmas-garland" role="note" aria-label="Season's Greetings from WorldBridgeXpress">
+      <div className="xmas-garland__pine" aria-hidden="true" />
+      <ul className="xmas-garland__baubles" aria-hidden="true">
+        {BAUBLES.map(([left, string, color, size], i) => (
+          <li
+            key={i}
+            className={`xmas-bauble xmas-bauble--${color}`}
+            style={{ left: `${left}%`, '--string': `${string}px`, '--size': `${size}px`, '--delay': `${(i % 5) * 0.45}s` }}
+          />
+        ))}
+        {STARS.map((left, i) => (
+          <li key={`s${i}`} className="xmas-star" style={{ left: `${left}%`, '--delay': `${i * 0.6}s` }} />
         ))}
       </ul>
-      <p className="xmas-lights__text">
-        <span aria-hidden="true">🎄</span> Season&apos;s Greetings from WorldBridgeXpress
-        <span className="xmas-lights__more"> — book early for on-time holiday delivery</span> <span aria-hidden="true">🎁</span>
-      </p>
+      <div className="xmas-garland__ribbon">
+        <span className="xmas-garland__bow" aria-hidden="true" />
+        <p>
+          Season&apos;s Greetings from WorldBridgeXpress
+          <span className="xmas-garland__more"> · Book early for on-time holiday delivery</span>
+        </p>
+      </div>
     </div>
   );
+}
+
+const SLEIGH = (
+  <svg viewBox="0 0 260 70" aria-hidden="true">
+    <g fill="#5b3a1e">
+      {/* reindeer */}
+      {[0, 46, 92].map((x) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d="M8 40c6-6 18-7 26-4l6-8 2 2-4 8c2 2 2 6 0 8l-4 2 2 12h-3l-3-10-14 1-3 9h-3l1-11c-4-1-6-4-3-9z" />
+          <path d="M40 28l-3-9 3 1 1-5 2 6 3-4-1 7-3 4z" />
+        </g>
+      ))}
+    </g>
+    <path d="M30 38 L150 40" stroke="#c9a227" strokeWidth="1.4" fill="none" />
+    {/* sleigh */}
+    <path d="M150 30h62c10 0 14 10 12 20l-6 6h-62c-8 0-12-6-10-12z" fill="#d6121f" />
+    <path d="M146 60h82c6 0 10-4 12-8" stroke="#c9a227" strokeWidth="3" fill="none" strokeLinecap="round" />
+    {/* Santa */}
+    <circle cx="190" cy="22" r="8" fill="#f2c9a0" />
+    <path d="M180 30c2-8 18-8 20 0z" fill="#d6121f" />
+    <path d="M182 18c2-10 14-12 18-2z" fill="#d6121f" />
+    <circle cx="200" cy="14" r="3" fill="#fff" />
+    <path d="M183 26c3 6 11 6 14 0" fill="#fff" />
+    {/* presents */}
+    <rect x="206" y="18" width="12" height="12" fill="#1f8f4e" />
+    <rect x="216" y="22" width="10" height="9" fill="#2f6fde" />
+  </svg>
+);
+
+function Sleigh() {
+  return <div className="xmas-sleigh">{SLEIGH}</div>;
 }
 
 function Snow() {
   const canvas = useRef(null);
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     const c = canvas.current;
     const ctx = c.getContext('2d');
     let w = 0;
@@ -60,7 +112,7 @@ function Snow() {
       c.width = w * dpr;
       c.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const target = Math.round(Math.min(90, w / 16));
+      const target = Math.round(Math.min(80, w / 18));
       flakes = flakes.slice(0, target);
       while (flakes.length < target) flakes.push(make());
     };
@@ -97,18 +149,25 @@ function Snow() {
   return <canvas ref={canvas} className="xmas-snow" aria-hidden="true" />;
 }
 
-/** Lights + greeting; renders nothing outside the holiday season. */
+/** Garland + greeting; renders nothing outside the holiday season. */
 export function HolidayBanner() {
-  return isHolidaySeason() ? <Lights /> : null;
+  return isHolidaySeason() ? <Garland /> : null;
 }
 
-/** Snow + Santa hats on the logos; renders nothing outside the holiday season. */
+/** Snow, the sleigh and Santa hats on the logos; nothing outside the season. */
 export function HolidayEffects() {
   const on = isHolidaySeason();
+  const calm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   useEffect(() => {
     if (!on) return undefined;
     document.documentElement.classList.add('xmas');
     return () => document.documentElement.classList.remove('xmas');
   }, [on]);
-  return on ? <Snow /> : null;
+  if (!on || calm) return null;
+  return (
+    <>
+      <Snow />
+      <Sleigh />
+    </>
+  );
 }

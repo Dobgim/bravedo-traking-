@@ -1,92 +1,198 @@
 /* Christmas decorations (Holiday.jsx). Active only while <html class="xmas">
    is set (1 Dec - 6 Jan) and the lights/snow elements are rendered. */
 
-/* ---------- string of lights + greeting ---------- */
-.xmas-lights {
+/* ---------- pine garland, baubles, stars and ribbon ---------- */
+.xmas-garland {
   position: relative;
+  height: 74px;
   overflow: hidden;
-  height: 46px;
-  background: linear-gradient(90deg, #0f6b3a, #11194e 30%, #11194e 70%, #b3000a);
-  color: #fff;
+  background: linear-gradient(180deg, #0c1446 0%, #11194e 100%);
+  border-bottom: 6px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, #d6121f 0 10px, #fff 10px 20px) 6;
 }
-.xmas-lights__wire {
+.xmas-garland__pine {
   position: absolute;
-  top: 0;
+  top: -6px;
   left: 0;
   width: 100%;
-  height: 24px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='30' viewBox='0 0 64 30'%3E%3Cpath d='M0 10 Q32 26 64 10' stroke='%23163d23' stroke-width='9' fill='none'/%3E%3Cg stroke='%232f7a3e' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 12l-4 9M10 15l-2 10M18 18l1 9M26 20l4 8M34 20l-2 9M42 19l2 9M50 16l5 8M58 13l4 9M8 13l6 -9M20 18l7 -10M36 20l3 -11M48 17l-4 -10M60 13l-5 -9'/%3E%3C/g%3E%3Cg stroke='%2343a052' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2 11l3 8M14 16l-3 8M24 19l3 8M30 20l-3 8M40 19l4 7M54 15l-2 8M62 11l-2 8M28 20l1 -10M44 18l3 -9'/%3E%3C/g%3E%3C/svg%3E")
+    repeat-x;
+  background-size: 64px 30px;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+  z-index: 2;
 }
-.xmas-lights__wire path {
-  fill: none;
-  stroke: #24361f;
-  stroke-width: 1.6;
-  vector-effect: non-scaling-stroke;
-}
-.xmas-lights__bulbs {
+.xmas-garland__baubles {
   position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
+  inset: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  z-index: 1;
 }
-.xmas-lights__bulbs li {
-  position: relative;
-  width: 9px;
-  height: 14px;
-  margin-top: 9px;
-  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
-  background: var(--bulb);
-  box-shadow: 0 0 10px 2px var(--bulb);
-  animation: xmas-twinkle 2.4s ease-in-out infinite;
+.xmas-bauble {
+  position: absolute;
+  top: 14px;
+  width: var(--size);
+  height: calc(var(--string) + var(--size));
+  transform-origin: 50% 0;
+  animation: xmas-swing 3.2s ease-in-out infinite alternate;
   animation-delay: var(--delay);
 }
-.xmas-lights__bulbs li:nth-child(even) {
-  margin-top: 13px;
-}
-.xmas-lights__bulbs li::before {
+.xmas-bauble::before {
   content: '';
   position: absolute;
-  top: -4px;
-  left: 2px;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: #3a4632;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: var(--string);
+  background: rgba(255, 223, 128, 0.75);
 }
-@keyframes xmas-twinkle {
+.xmas-bauble::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.35), 0 0 10px rgba(255, 255, 255, 0.15);
+}
+.xmas-bauble--red::after {
+  background: radial-gradient(circle at 32% 30%, #fff 0 8%, #ff5a5f 12%, #c3101b 60%, #7d0910 100%);
+}
+.xmas-bauble--gold::after {
+  background: radial-gradient(circle at 32% 30%, #fff 0 8%, #ffe08a 12%, #d4a017 60%, #8a6408 100%);
+}
+.xmas-bauble--silver::after {
+  background: radial-gradient(circle at 32% 30%, #fff 0 10%, #e7ecf5 16%, #a8b3c7 60%, #5f6b82 100%);
+}
+@keyframes xmas-swing {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+.xmas-star {
+  position: absolute;
+  top: 40px;
+  width: 14px;
+  height: 14px;
+  background: #ffd23f;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 0 4px rgba(255, 210, 63, 0.9));
+  animation: xmas-sparkle 2.6s ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+@keyframes xmas-sparkle {
   0%,
   100% {
     opacity: 1;
-    filter: brightness(1.15);
+    transform: scale(1);
   }
   50% {
-    opacity: 0.35;
-    filter: brightness(0.7);
-    box-shadow: 0 0 2px 0 var(--bulb);
+    opacity: 0.45;
+    transform: scale(0.7);
   }
 }
-.xmas-lights__text {
+.xmas-garland__ribbon {
   position: absolute;
-  right: 0;
-  bottom: 3px;
-  left: 0;
-  margin: 0;
-  font: 600 13px/1.2 'Public Sans', Arial, sans-serif;
-  letter-spacing: 0.02em;
-  text-align: center;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  bottom: 7px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
 }
-@media (max-width: 700px) {
-  .xmas-lights__bulbs li:nth-child(n + 22) {
+.xmas-garland__ribbon p {
+  margin: 0;
+  padding: 5px 22px 5px 34px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e3202c, #b3000a);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  font: 700 13px/1.25 'Public Sans', Arial, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+.xmas-garland__bow {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 22px;
+  height: 16px;
+  transform: translateY(-50%);
+  background:
+    radial-gradient(circle at 50% 50%, #ffd23f 0 3px, transparent 3.5px),
+    radial-gradient(ellipse at 25% 50%, #ffd23f 0 5px, transparent 5.5px),
+    radial-gradient(ellipse at 75% 50%, #ffd23f 0 5px, transparent 5.5px);
+}
+@media (max-width: 760px) {
+  .xmas-garland__more {
     display: none;
   }
-  .xmas-lights__more {
+  .xmas-bauble:nth-child(3n),
+  .xmas-star:nth-child(odd) {
     display: none;
+  }
+}
+@media (max-width: 420px) {
+  .xmas-garland__ribbon p {
+    font-size: 11.5px;
+    padding: 4px 12px 4px 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bauble,
+  .xmas-star {
+    animation: none;
+  }
+}
+
+/* ---------- Santa's sleigh, flying across now and then ---------- */
+.xmas-sleigh {
+  position: fixed;
+  top: 120px;
+  left: 0;
+  z-index: 99989;
+  width: 220px;
+  pointer-events: none;
+  animation: xmas-fly 26s linear infinite;
+  animation-delay: 3s;
+  transform: translateX(-260px);
+}
+.xmas-sleigh svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+  animation: xmas-bob 1.6s ease-in-out infinite alternate;
+}
+@keyframes xmas-fly {
+  0% {
+    transform: translateX(-260px) translateY(0);
+  }
+  35% {
+    transform: translateX(calc(100vw + 40px)) translateY(-40px);
+  }
+  100% {
+    transform: translateX(calc(100vw + 40px)) translateY(-40px);
+  }
+}
+@keyframes xmas-bob {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+  to {
+    transform: translateY(6px) rotate(2deg);
+  }
+}
+@media (max-width: 600px) {
+  .xmas-sleigh {
+    top: 90px;
+    width: 150px;
   }
 }
 
