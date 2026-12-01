@@ -113,7 +113,7 @@ function AccountCard() {
 
 /* Whether customers are emailed automatically, or only when the admin writes an email. */
 function EmailsCard({ initial }) {
-  const [auto, setAuto] = useState(initial.auto_emails === true);
+  const [auto, setAuto] = useState(initial.auto_emails !== false);
   const saver = useSaver();
 
   const toggle = (e) => {

@@ -817,7 +817,7 @@ function EmailNotifications({ shipment }) {
     if (!hasRecipients) return;
     getSettings()
       .then((st) => {
-        if (st?.auto_emails !== true) open('status');
+        if (st?.auto_emails === false) open('status');
       })
       .catch(() => open('status'));
     // eslint-disable-next-line react-hooks/exhaustive-deps

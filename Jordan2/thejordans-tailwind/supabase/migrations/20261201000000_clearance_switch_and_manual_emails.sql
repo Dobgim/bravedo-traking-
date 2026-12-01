@@ -93,7 +93,7 @@ begin
   -- that on (Settings); otherwise the admin writes and sends them from the
   -- dashboard. Delivery-instruction notices to the company always go out.
   if v_type in ('created', 'status')
-     and not coalesce((select auto_emails from public.settings where id = 1), false) then
+     and not coalesce((select auto_emails from public.settings where id = 1), true) then
     return new;
   end if;
 
