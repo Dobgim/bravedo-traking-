@@ -12,6 +12,7 @@ import SiteForms from './components/SiteForms.jsx';
 import { AboutPage, ContactPage, NewsDetailPage, NewsPage, NotFoundPage, PoliciesPage, ServicesPage, SitemapPage } from './components/Pages.jsx';
 import { AccountPage, ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage } from './components/AuthPages.jsx';
 import { customerAuth } from './lib/customerAuth.js';
+import { HolidayBanner, HolidayEffects } from './components/Holiday.jsx';
 import useLegacyScripts from './useLegacyScripts.js';
 
 // the tracking page (and its map code) only loads on /track
@@ -101,6 +102,7 @@ export default function App() {
   return (
     <>
       <div id="pxl-wapper" className="pxl-wapper">
+        <HolidayBanner />
         <Header />
         {current.page}
         <Footer />
@@ -112,6 +114,7 @@ export default function App() {
       <WishlistPopup />
       <ContactWidget />
       <SiteForms />
+      <HolidayEffects />
     </>
   );
 }

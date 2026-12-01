@@ -55,6 +55,7 @@ export const fromRow = (r) => ({
   invoice: r.invoice || {},
   amountDue: numOrNull(r.amount_due),
   clearanceNote: r.clearance_note || '',
+  clearanceVisible: r.clearance_visible === true,
   deliveryInstruction: r.delivery_instruction || '',
   deliveryInstructionNote: r.delivery_instruction_note || '',
   createdAt: r.created_at,
@@ -89,6 +90,7 @@ const toRow = (s) => ({
   invoice: s.invoice || {},
   amount_due: numOrNull(s.amountDue),
   clearance_note: (s.clearanceNote || '').trim(),
+  clearance_visible: !!s.clearanceVisible,
 });
 
 export async function listShipments() {
@@ -262,9 +264,10 @@ export async function listEmailLog(shipmentId) {
  * Asks the notify-shipment function to email the sender and receiver now:
  *   'reminder' - a reminder with the current status (and any amount due)
  *   'resend'   - only to people whose last email failed
+ *   'custom'   - the admin's own email: extra = { subject, message, to: ['receiver', 'sender'] }
  */
-export async function notifyShipment(shipmentId, type) {
-  const { data, error } = await database().functions.invoke('notify-shipment', { body: { type, shipment_id: shipmentId } });
+export async function notifyShipment(shipmentId, type, extra = {}) {
+  const { data, error } = await database().functions.invoke('notify-shipment', { body: { type, shipment_id: shipmentId, ...extra } });
   if (error) {
     let msg = error.message;
     try {

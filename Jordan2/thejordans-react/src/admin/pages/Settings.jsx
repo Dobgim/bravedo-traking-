@@ -19,6 +19,7 @@ export default function Settings() {
         </div>
         <div className="stack">
           {settings.data ? <CompanyCard initial={settings.data} /> : <LoadingCard title="Company & invoices" state={settings} />}
+          {settings.data ? <EmailsCard initial={settings.data} /> : <LoadingCard title="Email notifications" state={settings} />}
         </div>
       </div>
     </>
@@ -106,6 +107,45 @@ function AccountCard() {
           {saver.busy ? 'Updating…' : 'Change password'}
         </button>
       </form>
+    </section>
+  );
+}
+
+/* Whether customers are emailed automatically, or only when the admin writes an email. */
+function EmailsCard({ initial }) {
+  const [auto, setAuto] = useState(initial.auto_emails === true);
+  const saver = useSaver();
+
+  const toggle = (e) => {
+    const next = e.target.checked;
+    setAuto(next);
+    saver.run(
+      () => saveSettings({ auto_emails: next }),
+      next ? 'Automatic emails are on.' : 'Automatic emails are off — you write and send each email from the shipment page.'
+    );
+  };
+
+  return (
+    <section className="card">
+      <div className="card__head">
+        <h2>Email notifications</h2>
+        <span className={`badge badge--${auto ? 'ok' : 'neutral'}`}>{auto ? 'Automatic' : 'Written by you'}</span>
+      </div>
+      <div className="card__body stack stack--tight">
+        {saver.error && <ErrorBox message={saver.error} />}
+        {saver.done && <div className="alert alert--success">{saver.done}</div>}
+        <label className="check-row" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+          <input type="checkbox" checked={auto} onChange={toggle} disabled={saver.busy} style={{ marginTop: 3, width: 18, height: 18 }} />
+          <span>
+            <strong>Send automatic emails</strong> to the sender and receiver when a shipment is created or its status changes.
+          </span>
+        </label>
+        <p className="form-note">
+          When this is off, nothing is sent until you write the subject and message yourself (shipment page → Email customer).
+          After you change a status, the email form opens with a suggested text for you to edit and send. You always receive the
+          receiver&apos;s delivery-instruction notices.
+        </p>
+      </div>
     </section>
   );
 }

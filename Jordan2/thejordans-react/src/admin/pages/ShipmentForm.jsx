@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ShipmentMap from '../../components/ShipmentMap.jsx';
 import { DEFAULT_SPEEDS, formatKm } from '../../lib/tracking.js';
@@ -56,6 +56,7 @@ const EMPTY = {
   notes: '',
   amountDue: '',
   clearanceNote: '',
+  clearanceVisible: false,
   sender: { name: '', phone: '', email: '' },
   receiver: { name: '', phone: '', email: '', address: '', postalCode: '' },
   invoice: null, // filled from Settings once they load
@@ -76,6 +77,7 @@ const toForm = (s) => ({
   notes: s.notes || '',
   amountDue: s.amountDue ?? '',
   clearanceNote: s.clearanceNote || '',
+  clearanceVisible: s.clearanceVisible === true,
   sender: { ...EMPTY.sender, ...s.sender },
   receiver: { ...EMPTY.receiver, ...s.receiver },
   invoice: {
@@ -375,9 +377,22 @@ export default function ShipmentForm() {
           <section className="card">
             <div className="card__head">
               <h2>Clearance</h2>
-              {Number(form.amountDue) > 0 ? <span className="badge badge--bad">Shown on tracking page</span> : <span className="muted small">Optional</span>}
+              {form.clearanceVisible && Number(form.amountDue) > 0 ? (
+                <span className="badge badge--bad">Shown on tracking page</span>
+              ) : (
+                <span className="badge badge--neutral">Hidden</span>
+              )}
             </div>
             <div className="card__body form-grid">
+              <label className="span-2" style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer', fontWeight: 600 }}>
+                <input
+                  type="checkbox"
+                  checked={form.clearanceVisible}
+                  onChange={(e) => setForm((f) => ({ ...f, clearanceVisible: e.target.checked }))}
+                  style={{ width: 18, height: 18 }}
+                />
+                Show “Clearance Required” on the tracking page
+              </label>
               <label className="field">
                 <span>Amount due ({invoiceOf(form).currency || settings?.currency || 'USD'})</span>
                 <input type="number" min="0" step="0.01" value={form.amountDue} onChange={set('amountDue')} placeholder="e.g. 255.00" />
@@ -392,8 +407,8 @@ export default function ShipmentForm() {
                 />
               </label>
               <p className="form-note span-2">
-                While an amount is set, the tracking page shows a <strong>Clearance Required</strong> box with this message, the amount and
-                a Contact Support button, and the emails mention it. Clear the amount (leave it empty) to remove it.
+                The <strong>Clearance Required</strong> box (your message, the amount and a Contact Support button) only appears on the
+                tracking page when the box above is ticked and an amount is set. Untick it and save to hide it again.
               </p>
             </div>
           </section>
@@ -706,17 +721,73 @@ function TrackingCode({ shipment }) {
 }
 
 /*
- * Emails to the sender and receiver: sent automatically on create / status
- * change (and to the company when the receiver saves delivery instructions).
- * "Send reminder" emails both parties now; "Resend failed" retries the people
- * whose last email did not go out.
+ * Emails to the sender and receiver. The admin writes them: "Write email" and
+ * "Send reminder" open a form (recipients, subject, message) pre-filled with a
+ * suggested text; nothing is sent until "Send email". After a status change
+ * the form opens by itself (unless automatic emails are on in Settings).
+ * "Resend failed" retries the people whose last email did not go out.
  */
+const STATUS_TEXT = {
+  'Label Created': 'has a shipping label and is waiting to be handed over to us.',
+  'Facility Received': 'has arrived at our facility and is being prepared for departure.',
+  'In Transit': 'is on its way to the destination.',
+  'Out for Delivery': 'is out for delivery and will arrive soon.',
+  Delivered: 'has been delivered.',
+  Delayed: 'is delayed. We are working to get it moving again and will update you shortly.',
+  'On Hold': 'is temporarily on hold. Our team will update you shortly.',
+  Cancelled: 'has been cancelled. Contact us if you have any questions.',
+};
+
+/** A suggested subject + message the admin can edit before sending. */
+function suggestEmail(s, kind) {
+  const tn = s.trackingNumber;
+  const due = s.clearanceVisible && Number(s.amountDue) > 0;
+  const money = (() => {
+    try {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: s.invoice?.currency || 'USD' }).format(Number(s.amountDue));
+    } catch {
+      return `${s.invoice?.currency || 'USD'} ${Number(s.amountDue).toFixed(2)}`;
+    }
+  })();
+  const clearance = due
+    ? `\n\n${s.clearanceNote || 'An outstanding clearance payment is required to release this shipment.'}\nAmount due: ${money}. Please contact our support team to arrange payment.`
+    : '';
+  const route = `from ${s.origin} to ${s.destination}`;
+  if (kind === 'blank') return { subject: '', message: '' };
+  if (kind === 'reminder') {
+    return {
+      subject: due ? `Reminder: payment required to release shipment ${tn}` : `Reminder: your shipment ${tn} is ${s.status}`,
+      message: `This is a friendly reminder about your shipment ${tn} ${route}, which ${STATUS_TEXT[s.status] || `is ${s.status}.`}${clearance}\n\nYou can follow it live on the map with the button below. If you have any questions, simply reply to this email.`,
+    };
+  }
+  return {
+    subject: `Shipment ${tn} is now ${s.status}`,
+    message: `We would like to let you know that your shipment ${tn} ${route} ${STATUS_TEXT[s.status] || `is now ${s.status}.`}${clearance}\n\nYou can follow it live on the map with the button below. If you have any questions, simply reply to this email.`,
+  };
+}
+
 function EmailNotifications({ shipment }) {
   const [rows, setRows] = useState(null);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState(null);
+  const [draft, setDraft] = useState(null); // { subject, message, to: { receiver, sender } } while writing
+  const lastStatus = useRef(shipment.status);
+  const panel = useRef(null);
+
+  const emails = {
+    receiver: String(shipment.receiver?.email || '').trim(),
+    sender: String(shipment.sender?.email || '').trim(),
+  };
+  const valid = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const hasRecipients = valid(emails.receiver) || valid(emails.sender);
 
   const load = () => listEmailLog(shipment.id).then(setRows).catch(() => setRows([]));
+
+  const open = (kind) => {
+    setNotice(null);
+    setDraft({ ...suggestEmail(shipment, kind), to: { receiver: valid(emails.receiver), sender: valid(emails.sender) } });
+    setTimeout(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   useEffect(() => {
     let active = true;
@@ -725,13 +796,32 @@ function EmailNotifications({ shipment }) {
         .then((r) => active && setRows(r))
         .catch(() => active && setRows([]));
     refresh();
-    // automatic emails go out a few seconds after a change
     const timer = setTimeout(refresh, 9000);
     return () => {
       active = false;
       clearTimeout(timer);
     };
   }, [shipment.id, shipment.status]);
+
+  // "Send reminder" in the shipments list opens this page with ?email=reminder
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get('email');
+    if (want && hasRecipients) open(want === 'reminder' ? 'reminder' : 'blank');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // after a status change, offer the email (unless the database sends them automatically)
+  useEffect(() => {
+    if (lastStatus.current === shipment.status) return;
+    lastStatus.current = shipment.status;
+    if (!hasRecipients) return;
+    getSettings()
+      .then((st) => {
+        if (st?.auto_emails !== true) open('status');
+      })
+      .catch(() => open('status'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shipment.status]);
 
   const latest = new Map();
   for (const r of rows || []) {
@@ -740,19 +830,38 @@ function EmailNotifications({ shipment }) {
     if (!latest.has(key)) latest.set(key, r);
   }
   const failed = [...latest.values()].filter((r) => !r.ok).length;
-  const hasRecipients = [shipment.sender?.email, shipment.receiver?.email].some((e) => /\S+@\S+\.\S+/.test(String(e || '')));
 
-  const run = (type) => async () => {
-    if (type === 'reminder' && !window.confirm('Email a reminder with the current status to the sender and receiver now?')) return;
-    setBusy(type);
+  const report = (res, what) => {
+    const n = res?.sent || 0;
+    if (n && !res.failed) setNotice({ ok: true, text: `${what} sent (${n} email${n > 1 ? 's' : ''}).` });
+    else if (n) setNotice({ ok: false, text: `Sent ${n}, ${res.failed} failed: ${res.error || 'unknown error'}` });
+    else if (res?.failed) setNotice({ ok: false, text: `Could not send: ${res.error || 'unknown error'}` });
+    else setNotice({ ok: !res?.error, text: res?.error || 'Nothing to send.' });
+  };
+
+  const send = async (e) => {
+    e.preventDefault();
+    const to = ['receiver', 'sender'].filter((r) => draft.to[r] && valid(emails[r]));
+    if (!to.length) return setNotice({ ok: false, text: 'Choose at least one recipient.' });
+    setBusy('send');
     setNotice(null);
     try {
-      const res = await notifyShipment(shipment.id, type);
-      const n = res?.sent || 0;
-      if (n && !res.failed) setNotice({ ok: true, text: `Sent ${n} email${n > 1 ? 's' : ''}.` });
-      else if (n) setNotice({ ok: false, text: `Sent ${n}, ${res.failed} failed: ${res.error || 'unknown error'}` });
-      else if (res?.failed) setNotice({ ok: false, text: `Could not send: ${res.error || 'unknown error'}` });
-      else setNotice({ ok: true, text: type === 'resend' ? 'Nothing to resend.' : 'No sender or receiver email address to send to.' });
+      const res = await notifyShipment(shipment.id, 'custom', { subject: draft.subject.trim(), message: draft.message.trim(), to });
+      report(res, 'Email');
+      if (res?.sent && !res.failed) setDraft(null);
+    } catch (err) {
+      setNotice({ ok: false, text: err.message });
+    } finally {
+      setBusy('');
+      load();
+    }
+  };
+
+  const resend = async () => {
+    setBusy('resend');
+    setNotice(null);
+    try {
+      report(await notifyShipment(shipment.id, 'resend'), 'Failed emails');
     } catch (err) {
       setNotice({ ok: false, text: err.message });
     } finally {
@@ -762,22 +871,77 @@ function EmailNotifications({ shipment }) {
   };
 
   return (
-    <section className="card">
+    <section className="card" ref={panel} id="email-customer">
       <div className="card__head">
-        <h2>Email notifications</h2>
+        <h2>Email customer</h2>
         <span className="muted small">Sender &amp; receiver</span>
       </div>
       <div className="card__body">
-        <div className="tracking-code__actions" style={{ marginTop: 0, marginBottom: 12 }}>
-          <button type="button" className="btn btn--primary btn--sm" onClick={run('reminder')} disabled={!!busy || !hasRecipients}>
-            <Icon name="mail" size={14} />
-            {busy === 'reminder' ? 'Sending…' : 'Send reminder'}
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={run('resend')} disabled={!!busy || failed === 0}>
-            {busy === 'resend' ? 'Sending…' : `Resend failed${failed ? ` (${failed})` : ''}`}
-          </button>
-        </div>
-        {!hasRecipients && <p className="form-note">Add a sender or receiver email address to send notifications.</p>}
+        {!draft && (
+          <div className="tracking-code__actions" style={{ marginTop: 0, marginBottom: 12 }}>
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => open('reminder')} disabled={!!busy || !hasRecipients}>
+              <Icon name="mail" size={14} />
+              Send reminder
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => open('blank')} disabled={!!busy || !hasRecipients}>
+              <Icon name="edit" size={14} />
+              Write email
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={resend} disabled={!!busy || failed === 0}>
+              {busy === 'resend' ? 'Sending…' : `Resend failed${failed ? ` (${failed})` : ''}`}
+            </button>
+          </div>
+        )}
+        {!hasRecipients && <p className="form-note">Add a sender or receiver email address (and save) to email the customer.</p>}
+
+        {draft && (
+          <form onSubmit={send} className="stack stack--tight" style={{ marginBottom: 14, padding: 14, border: '1px solid var(--line, #e3e5ee)', borderRadius: 10 }}>
+            <div className="field">
+              <span>To</span>
+              {['receiver', 'sender'].map((r) => (
+                <label key={r} style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400, cursor: valid(emails[r]) ? 'pointer' : 'default' }}>
+                  <input
+                    type="checkbox"
+                    checked={!!draft.to[r] && valid(emails[r])}
+                    disabled={!valid(emails[r])}
+                    onChange={(e) => setDraft((d) => ({ ...d, to: { ...d.to, [r]: e.target.checked } }))}
+                  />
+                  <span>
+                    {r === 'receiver' ? 'Receiver' : 'Sender'}: {valid(emails[r]) ? emails[r] : <em className="muted">no email address</em>}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <label className="field">
+              <span>Subject (topic) *</span>
+              <input value={draft.subject} onChange={(e) => setDraft((d) => ({ ...d, subject: e.target.value }))} maxLength={200} required placeholder="e.g. Your shipment is on hold" />
+            </label>
+            <label className="field">
+              <span>Message *</span>
+              <textarea
+                value={draft.message}
+                onChange={(e) => setDraft((d) => ({ ...d, message: e.target.value }))}
+                rows={8}
+                maxLength={5000}
+                required
+                placeholder="Write your message to the customer…"
+              />
+            </label>
+            <p className="form-note" style={{ margin: 0 }}>
+              Sent from support@worldbridgexpress.com with your logo, the shipment details and a “Track your shipment” button under your message.
+            </p>
+            <div className="tracking-code__actions" style={{ marginTop: 4 }}>
+              <button type="submit" className="btn btn--primary btn--sm" disabled={!!busy || !draft.subject.trim() || !draft.message.trim()}>
+                <Icon name="mail" size={14} />
+                {busy === 'send' ? 'Sending…' : 'Send email'}
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDraft(null)} disabled={busy === 'send'}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
         {notice && (
           <p className="small" role="status" style={{ margin: '0 0 8px', color: notice.ok ? '#0a7a3d' : 'var(--bad, #c2000a)' }}>
             {notice.text}
@@ -786,7 +950,7 @@ function EmailNotifications({ shipment }) {
         {rows === null ? (
           <Loading />
         ) : rows.length === 0 ? (
-          <p className="form-note">Emails are sent automatically when the shipment is created and whenever its status changes.</p>
+          <p className="form-note">No emails have been sent for this shipment yet.</p>
         ) : (
           <ul className="list" style={{ padding: 0, margin: 0 }}>
             {rows.slice(0, 8).map((r) => (
@@ -795,8 +959,8 @@ function EmailNotifications({ shipment }) {
                   <div className="strong" style={{ overflowWrap: 'anywhere' }}>{r.recipient}</div>
                   <div className="muted small">{r.subject}</div>
                   {!r.ok && r.error && (
-                    <div className="small" style={{ color: 'var(--bad, #c2000a)' }}>
-                      {r.error}
+                    <div className="small" style={{ color: 'var(--bad, #c2000a)', overflowWrap: 'anywhere' }}>
+                      {friendlyMailError(r.error)}
                     </div>
                   )}
                 </div>
@@ -811,6 +975,16 @@ function EmailNotifications({ shipment }) {
       </div>
     </section>
   );
+}
+
+/** Plain-language reason for a failed email. */
+function friendlyMailError(error) {
+  const e = String(error || '');
+  if (/close_notify|connection|ECONN|timed out|timeout|socket/i.test(e)) return 'The mail server dropped the connection. Use “Resend failed” to try again.';
+  if (/550|5\.1\.1|does not exist|unknown user|no such user/i.test(e)) return 'This email address does not exist — check it for typos.';
+  if (/552|quota|out of storage|full/i.test(e)) return 'The recipient’s mailbox is full.';
+  if (/auth|535|invalid login/i.test(e)) return 'The email password in Supabase is wrong (SMTP_PASS).';
+  return e.length > 160 ? e.slice(0, 160) + '…' : e;
 }
 
 const localNow = () => toLocalInput(new Date().toISOString());

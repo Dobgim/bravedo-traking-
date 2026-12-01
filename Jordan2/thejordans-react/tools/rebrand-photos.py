@@ -189,7 +189,7 @@ WATERMARKS = {
 }
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--hero" not in __import__("sys").argv:
     for old_name, new_name in WATERMARKS.items():
         watermark(old_name, new_name)
     t = truck()
@@ -197,3 +197,24 @@ if __name__ == "__main__":
     b = boxes()
     b.save(UP / "h4-8-1-wbx.webp", quality=88)
     print("photos written")
+
+
+def hero_trucks():
+    """Home page hero background: trucks on the highway (from h3-3), cropped to
+    the hero's shape with a navy gradient on the left so the headline reads."""
+    src = Image.open(UP / "h3-3.webp").convert("RGB")
+    W, H = 1920, 678                                   # same shape as the old hero (1770x625)
+    scale = H / src.height
+    big = src.resize((round(src.width * scale), H), Image.LANCZOS)
+    left = big.width - W                               # keep the trucks (right side)
+    img = big.crop((left, 0, left + W, H))
+    x = np.linspace(0, 1, W)[None, :, None]
+    alpha = np.clip(0.92 - 0.95 * x, 0.18, 0.92)       # dark on the left, lighter on the right
+    navy = np.array([17, 25, 78], np.float32)
+    out = np.asarray(img).astype(np.float32) * (1 - alpha) + navy * alpha
+    Image.fromarray(out.astype(np.uint8)).save(ROOT / "public/uploads/2026/03/wbx-hero-trucks.webp", quality=86)
+    print("hero written")
+
+
+if __name__ == "__main__" and "--hero" in __import__("sys").argv:
+    hero_trucks()

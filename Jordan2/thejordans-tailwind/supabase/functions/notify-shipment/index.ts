@@ -48,6 +48,12 @@ function money(v: unknown, currency = 'USD') {
   }
 }
 
+/** The clearance notice is shown (and mentioned in emails) only when switched on. */
+const clearanceOn = (s: Record<string, any>) => s.clearance_visible === true && Number(s.amount_due) > 0;
+
+/** The admin's own message as safe HTML (line breaks kept). */
+const messageHtml = (text: string) => esc(text).replace(/\r?\n/g, '<br>');
+
 function emailHtml(o: {
   heading: string;
   intro: string;
@@ -69,8 +75,8 @@ function emailHtml(o: {
     ['Weight', s.weight],
     ['Expected delivery', [fmtDate(s.estimated_delivery), s.estimated_delivery_time].filter(Boolean).join(', ')],
     ['Latest update', [o.latest?.location, o.latest?.note].filter(Boolean).join(' — ')],
-    ['Amount due (clearance)', Number(s.amount_due) > 0 ? money(s.amount_due, s.invoice?.currency || 'USD') : ''],
-    ['Clearance', Number(s.amount_due) > 0 ? s.clearance_note || 'Outstanding payment required to release this shipment.' : ''],
+    ['Amount due (clearance)', clearanceOn(s) ? money(s.amount_due, s.invoice?.currency || 'USD') : ''],
+    ['Clearance', clearanceOn(s) ? s.clearance_note || 'Outstanding payment required to release this shipment.' : ''],
   ].filter(([, v]) => v);
   const contact = [co.company_phone, co.company_email].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
   return `<!doctype html><html><body style="margin:0;background:#f3f3f6;font-family:Arial,Helvetica,sans-serif;color:#11194e">
@@ -123,13 +129,20 @@ async function isAdminRequest(req: Request) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  const { type, shipment_id } = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => ({}));
+  const { type, shipment_id } = body;
   const secret = env('NOTIFY_WEBHOOK_SECRET');
   const fromTrigger = !!secret && req.headers.get('x-webhook-secret') === secret;
   const resend = type === 'resend';
   // "Send reminder" in the dashboard: one up-to-date email to sender and receiver
   const reminder = type === 'reminder';
-  if (!(fromTrigger || ((resend || reminder) && (await isAdminRequest(req))))) return reply({ error: 'forbidden' }, 403);
+  // An email written in the dashboard: the admin's subject and message
+  const custom = type === 'custom';
+  const customSubject = String(body.subject || '').trim().slice(0, 200);
+  const customMessage = String(body.message || '').trim().slice(0, 5000);
+  const customTo: string[] = Array.isArray(body.to) && body.to.length ? body.to : ['receiver', 'sender'];
+  if (!(fromTrigger || ((resend || reminder || custom) && (await isAdminRequest(req))))) return reply({ error: 'forbidden' }, 403);
+  if (custom && (!customSubject || !customMessage)) return reply({ error: 'Please write a subject and a message.' }, 400);
   if (!shipment_id) return reply({ error: 'missing shipment' }, 400);
 
   // give the dashboard a moment to save the tracking events that go with the change
@@ -140,7 +153,7 @@ Deno.serve(async (req) => {
     db.from('settings').select('*').eq('id', 1).maybeSingle(),
     db.from('shipment_events').select('location, note').eq('shipment_id', shipment_id).order('date', { ascending: false }).order('created_at', { ascending: false }).limit(1),
     resend
-      ? db.from('email_log').select('id, recipient, kind, ok, created_at').eq('shipment_id', shipment_id).order('created_at', { ascending: true })
+      ? db.from('email_log').select('id, recipient, kind, ok, subject, message, created_at').eq('shipment_id', shipment_id).order('created_at', { ascending: true })
       : Promise.resolve({ data: [] as any[] }),
   ]);
   if (shipmentError) return reply({ error: 'database error: ' + shipmentError.message }, 500);
@@ -155,13 +168,15 @@ Deno.serve(async (req) => {
     .filter((r) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email));
   // same address for both parties: one email
   let unique = recipients.filter((r, i) => recipients.findIndex((x) => x.email.toLowerCase() === r.email.toLowerCase()) === i);
+  if (custom) unique = unique.filter((r) => customTo.includes(r.role));
+  if (custom && !unique.length) return reply({ sent: 0, failed: 0, error: 'There is no email address for the selected recipient.' });
 
   // Resend: only people whose most recent email failed. Anyone who never received
   // the "shipment created" email gets that one (it shows the current status too);
   // everyone else gets an update with the current status.
   const history = (email: string) =>
     (past ?? []).filter(
-      (p: any) => String(p.recipient).toLowerCase() === email.toLowerCase() && ['created', 'status'].includes(p.kind)
+      (p: any) => String(p.recipient).toLowerCase() === email.toLowerCase() && ['created', 'status', 'reminder', 'custom'].includes(p.kind)
     );
   const instructionHistory = (past ?? []).filter((p: any) => p.kind === 'delivery_instruction');
   const latestInstruction = instructionHistory[instructionHistory.length - 1];
@@ -173,8 +188,14 @@ Deno.serve(async (req) => {
     });
     if (!unique.length && !resendInstruction) return reply({ sent: 0, failed: 0, reason: 'nothing to resend' });
   }
-  const kindFor = (email: string): 'created' | 'status' | 'reminder' => {
+  const kindFor = (email: string): 'created' | 'status' | 'reminder' | 'custom' => {
+    if (custom) return 'custom';
     if (reminder) return 'reminder';
+    // resending a failed custom email sends that same email again
+    if (resend) {
+      const h = history(email);
+      if (h.length && h[h.length - 1].kind === 'custom') return 'custom';
+    }
     if (!resend) return type === 'created' ? 'created' : 'status';
     return history(email).some((p: any) => p.kind === 'created' && p.ok) ? 'status' : 'created';
   };
@@ -184,18 +205,25 @@ Deno.serve(async (req) => {
       : kind === 'delivery_instruction'
         ? `Delivery instruction for shipment ${s.tracking_number}`
         : kind === 'reminder'
-          ? Number(s.amount_due) > 0
+          ? clearanceOn(s)
             ? `Reminder: payment required to release shipment ${s.tracking_number}`
             : `Reminder: shipment ${s.tracking_number} is ${s.status}`
           : `Shipment ${s.tracking_number} is now ${s.status}`;
 
-  const log = (to: string, kind: string, ok: boolean, error = '') =>
-    db.from('email_log').insert({ shipment_id, recipient: to, subject: subjectFor(kind), kind, ok, error: error.slice(0, 500) });
+  const log = (to: string, kind: string, ok: boolean, error = '', subject?: string, message?: string) =>
+    db.from('email_log').insert({ shipment_id, recipient: to, subject: subject || subjectFor(kind), kind, ok, error: error.slice(0, 500), message: message || '' });
+
+  // the subject and message of the failed custom email being resent to someone
+  const lastCustom = (email: string) => {
+    const h = history(email);
+    const e = h[h.length - 1];
+    return { subject: String(e?.subject || ''), message: String(e?.message || '') };
+  };
 
   const instructionRecipient = String(company.company_email || env('SMTP_USER') || 'Company inbox not configured').trim();
   if (!env('SMTP_HOST') || !env('SMTP_USER') || !env('SMTP_PASS')) {
     const reason = 'Email is not configured yet (SMTP secrets missing).';
-    if (!resend) await Promise.all(unique.map((r) => log(r.email, kindFor(r.email), false, reason)));
+    if (!resend) await Promise.all(unique.map((r) => log(r.email, kindFor(r.email), false, reason, custom ? customSubject : undefined, custom ? customMessage : undefined)));
     if (type === 'delivery_instruction') {
       await log(instructionRecipient, 'delivery_instruction', false, reason);
     }
@@ -207,16 +235,36 @@ Deno.serve(async (req) => {
   }
 
   const port = Number(env('SMTP_PORT') || 465);
-  const transport = nodemailer.createTransport({
-    host: env('SMTP_HOST'),
-    port,
-    secure: port === 465,
-    auth: { user: env('SMTP_USER'), pass: env('SMTP_PASS') },
-    // fail with a logged reason instead of hanging until the function is killed
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 30000,
-  });
+  const makeTransport = () =>
+    nodemailer.createTransport({
+      host: env('SMTP_HOST'),
+      port,
+      secure: port === 465,
+      auth: { user: env('SMTP_USER'), pass: env('SMTP_PASS') },
+      // fail with a logged reason instead of hanging until the function is killed
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 30000,
+    });
+  // The mail server sometimes drops the TLS connection ("peer closed connection
+  // without sending TLS close_notify"): try again on a fresh connection.
+  const transport = {
+    async sendMail(mail: Record<string, unknown>) {
+      let last: unknown;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          return await makeTransport().sendMail(mail);
+        } catch (err) {
+          last = err;
+          const msg = String((err as Error)?.message || err);
+          // wrong password / rejected address: retrying will not help
+          if (/auth|535|550|553|554|invalid login/i.test(msg)) break;
+          if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 1500));
+        }
+      }
+      throw last;
+    },
+  };
   const from = `"${String(company.company_name || 'WorldBridgeXpress').replace(/"/g, '')}" <${env('SMTP_FROM') || env('SMTP_USER')}>`;
   const instructionSubject = subjectFor('delivery_instruction');
   const sendInstructionNotice = async () => {
@@ -259,8 +307,10 @@ Deno.serve(async (req) => {
   for (const r of unique) {
     const kind = kindFor(r.email);
     const created = kind === 'created';
-    const subject = subjectFor(kind);
-    const due = Number(s.amount_due) > 0
+    const own = kind === 'custom' ? (custom ? { subject: customSubject, message: customMessage } : lastCustom(r.email)) : null;
+    if (own && (!own.subject || !own.message)) continue;
+    const subject = own ? own.subject : subjectFor(kind);
+    const due = clearanceOn(s)
       ? ` <strong>An outstanding clearance payment of ${esc(money(s.amount_due, s.invoice?.currency || 'USD'))} is required to release it.</strong> Please contact our support team to arrange payment.`
       : '';
     const intro = created
@@ -268,15 +318,15 @@ Deno.serve(async (req) => {
       : kind === 'reminder'
         ? `This is a reminder about your shipment <strong>${esc(s.tracking_number)}</strong>, which ${esc(STATUS_TEXT[s.status] || `is ${s.status}.`)}${due}`
         : `Your shipment <strong>${esc(s.tracking_number)}</strong> ${esc(STATUS_TEXT[s.status] || `is now ${s.status}.`)}${due}`;
-    const heading = created ? 'Your shipment has been created' : kind === 'reminder' ? `Reminder: ${s.status}` : `Status update: ${s.status}`;
+    const heading = own ? own.subject : created ? 'Your shipment has been created' : kind === 'reminder' ? `Reminder: ${s.status}` : `Status update: ${s.status}`;
     try {
       await transport.sendMail({
         from,
         to: r.email,
         replyTo: company.company_email || undefined,
         subject,
-        html: emailHtml({ heading, intro, s, role: r.role, name: r.name, trackUrl, latest, co: company }),
-        text: `${subject}\n\nTrack it live: ${trackUrl}`,
+        html: emailHtml({ heading, intro: own ? messageHtml(own.message) : intro, s, role: r.role, name: r.name, trackUrl, latest, co: company }),
+        text: `${own ? own.message : subject}\n\nTrack it live: ${trackUrl}`,
       });
       sent++;
       if (resend) {
@@ -284,11 +334,11 @@ Deno.serve(async (req) => {
         const failedIds = history(r.email).filter((p: any) => !p.ok).map((p: any) => p.id);
         if (failedIds.length) await db.from('email_log').delete().in('id', failedIds);
       }
-      await log(r.email, kind, true);
+      await log(r.email, kind, true, '', own?.subject, own?.message);
     } catch (err) {
       lastError = String((err as Error)?.message || err);
       // a failed resend leaves the existing failed entries in place
-      if (!resend) await log(r.email, kind, false, lastError);
+      if (!resend) await log(r.email, kind, false, lastError, own?.subject, own?.message);
     }
   }
   const instructionSent = resendInstruction ? await sendInstructionNotice() : false;
