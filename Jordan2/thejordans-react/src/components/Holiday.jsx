@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './holiday.css';
+import HolidayWelcome from './HolidayWelcome.jsx';
 
 /*
  * Christmas decorations (hand-written): a pine garland with hanging baubles,
@@ -205,12 +206,19 @@ export function HolidayEffects() {
     return () => document.documentElement.classList.remove('xmas');
   }, [on]);
   if (!on) return null;
-  if (calm) return <StickyGarland />;
+  if (calm)
+    return (
+      <>
+        <StickyGarland />
+        <HolidayWelcome />
+      </>
+    );
   return (
     <>
       <StickyGarland />
       <Snow />
       <Sleigh />
+      <HolidayWelcome />
     </>
   );
 }

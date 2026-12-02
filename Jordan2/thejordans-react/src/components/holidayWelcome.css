@@ -1,0 +1,334 @@
+/* Christmas welcome pop-up (see HolidayWelcome.jsx). Hand-written. */
+.xw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 12, 40, 0.72);
+  backdrop-filter: blur(3px);
+  animation: xw-fade 0.3s ease-out both;
+}
+.xw-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  width: 100%;
+  max-width: 820px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  font-family: 'DM Sans', 'Segoe UI', Arial, sans-serif;
+  color: #11194e;
+  text-align: left;
+  animation: xw-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.xw-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(17, 25, 78, 0.07);
+  color: #11194e;
+  font: 400 28px/38px Arial, sans-serif;
+  text-transform: none;
+  cursor: pointer;
+}
+.xw-close:hover {
+  background: #fe000b;
+  color: #fff;
+}
+
+/* ----- left: tree, truck and snow ----- */
+.xw-art {
+  position: relative;
+  overflow: hidden;
+  min-height: 380px;
+  background: radial-gradient(circle at 50% 30%, #1f2f9a 0%, #11194e 70%);
+}
+.xw-tree {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  width: 220px;
+  transform: translateX(-50%);
+}
+.xw-light {
+  animation: xw-twinkle 1.6s ease-in-out infinite;
+}
+.xw-star {
+  transform-origin: 100px 34px;
+  animation: xw-star 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px #ffd23f);
+}
+.xw-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60px;
+  background: #eef3ff;
+  border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+}
+.xw-truck {
+  position: absolute;
+  bottom: 30px;
+  left: -130px;
+  z-index: 2;
+  width: 110px;
+  animation: xw-drive 7s linear infinite;
+}
+.xw-flake {
+  position: absolute;
+  top: -10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  animation: xw-fall 4.5s linear infinite;
+}
+
+/* ----- right: text and tracking ----- */
+.xw-body {
+  padding: 34px 34px 28px;
+}
+.xw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fff1f1;
+  color: #d6121f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.xw-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1f9d55;
+  box-shadow: 0 0 0 4px rgba(31, 157, 85, 0.2);
+}
+.xw-body h2 {
+  margin: 14px 0 10px;
+  color: #11194e;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.3px;
+}
+.xw-body h2 span {
+  color: #fe000b;
+}
+.xw-body p {
+  margin: 0 0 18px;
+  color: #4a5070;
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+.xw-track {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 2px solid #e3e6f2;
+  border-radius: 14px;
+  background: #f7f8fc;
+}
+.xw-track:focus-within {
+  border-color: #11194e;
+}
+.xw-track input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #11194e;
+  font-size: 16px;
+  outline: none;
+  box-shadow: none;
+}
+.xw-track button {
+  flex-shrink: 0;
+  height: 46px;
+  margin: 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #fe000b;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  line-height: 46px;
+  cursor: pointer;
+}
+.xw-track button:hover {
+  background: #d6000a;
+}
+.xw-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #11194e;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.xw-perks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.xw-perks li::before {
+  content: '✓';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1f9d55;
+  color: #fff;
+  font-size: 11px;
+}
+.xw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #eceef6;
+}
+.xw-link {
+  color: #11194e;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.xw-link:hover {
+  color: #fe000b;
+}
+.xw-skip {
+  height: auto;
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: #7a7f9a;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: underline;
+  cursor: pointer;
+  box-shadow: none;
+}
+.xw-skip::before,
+.xw-skip::after {
+  display: none;
+}
+.xw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* phones: picture becomes a short banner on top */
+@media (max-width: 700px) {
+  .xw-card {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+  }
+  .xw-art {
+    min-height: 190px;
+  }
+  .xw-tree {
+    bottom: 30px;
+    width: 140px;
+  }
+  .xw-ground {
+    height: 38px;
+  }
+  .xw-truck {
+    bottom: 14px;
+    width: 80px;
+  }
+  .xw-body {
+    padding: 22px 20px 20px;
+  }
+  .xw-body h2 {
+    font-size: 23px;
+  }
+  .xw-body p {
+    font-size: 14.5px;
+  }
+  .xw-close {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+@media (max-width: 380px) {
+  .xw-track {
+    flex-direction: column;
+  }
+  .xw-track button {
+    width: 100%;
+  }
+}
+
+@keyframes xw-fade {
+  from { opacity: 0; }
+}
+@keyframes xw-pop {
+  from { opacity: 0; transform: translateY(24px) scale(0.94); }
+}
+@keyframes xw-twinkle {
+  50% { opacity: 0.3; }
+}
+@keyframes xw-star {
+  50% { transform: scale(1.12) rotate(8deg); }
+}
+@keyframes xw-drive {
+  from { left: -130px; }
+  to { left: 110%; }
+}
+@keyframes xw-fall {
+  to { transform: translate(14px, 420px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xw-backdrop,
+  .xw-card,
+  .xw-light,
+  .xw-star,
+  .xw-flake {
+    animation: none;
+  }
+  .xw-truck {
+    animation: none;
+    left: auto;
+    right: 12px;
+  }
+}
