@@ -28,7 +28,7 @@ export default function Partners() {
               >
                 <div className="pxl-item--inner" data-wow-delay="120ms">
                   <div className="pxl-item--image " data-parallax-value="">
-                    <img loading="lazy" decoding="async" src="/uploads/2026/03/cl2.webp" className="no-lazyload attachment-full" alt="" />
+                    <img loading="lazy" decoding="async" src="/uploads/2026/03/fedex.svg" className="no-lazyload attachment-full" alt="FedEx" />
                   </div>
                 </div>
               </div>
@@ -56,7 +56,7 @@ export default function Partners() {
               >
                 <div className="pxl-item--inner" data-wow-delay="120ms">
                   <div className="pxl-item--image " data-parallax-value="">
-                    <img loading="lazy" decoding="async" src="/uploads/2026/03/cl3.webp" className="no-lazyload attachment-full" alt="" />
+                    <img loading="lazy" decoding="async" src="/uploads/2026/03/dhl.svg" className="no-lazyload attachment-full" alt="DHL" />
                   </div>
                 </div>
               </div>
@@ -127,7 +127,7 @@ export default function Partners() {
               >
                 <div className="pxl-item--inner" data-wow-delay="120ms">
                   <div className="pxl-item--image " data-parallax-value="">
-                    <img loading="lazy" decoding="async" src="/uploads/2026/03/cll8.webp" className="no-lazyload attachment-full" alt="" />
+                    <img loading="lazy" decoding="async" src="/uploads/2026/03/ups.svg" className="no-lazyload attachment-full" alt="UPS" />
                   </div>
                 </div>
               </div>
@@ -155,63 +155,7 @@ export default function Partners() {
               >
                 <div className="pxl-item--inner" data-wow-delay="120ms">
                   <div className="pxl-item--image " data-parallax-value="">
-                    <img loading="lazy" decoding="async" src="/uploads/2026/03/cl9.webp" className="no-lazyload attachment-full" alt="" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          className="elementor-element elementor-element-34d4ae5 e-con-full e-flex pxl-row-scroll-none pxl-column-none pxl-full-content-with-space-none pxl-container-line-none pxl-container-video-background-none pxl-none overflow-visible e-con e-child "
-          data-id="34d4ae5"
-          data-element_type="container"
-          data-e-type="container"
-        >
-          <div
-            className="elementor-element elementor-element-6cd1db6 pxl-none overflow-visible elementor-widget elementor-widget-pxl_image"
-            data-id="6cd1db6"
-            data-element_type="widget"
-            data-e-type="widget"
-            data-widget_type="pxl_image.default"
-          >
-            <div className="elementor-widget-container">
-              <div
-                id="pxl_image-6cd1db6-6183"
-                className="pxl-image-single  pxl-disable-parallax-sm pxl-hide-sr-lg  "
-                data-wow-delay="ms"
-              >
-                <div className="pxl-item--inner" data-wow-delay="120ms">
-                  <div className="pxl-item--image " data-parallax-value="">
-                    <img loading="lazy" decoding="async" src="/uploads/2026/03/cl10.webp" className="no-lazyload attachment-full" alt="" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          className="elementor-element elementor-element-51c913b e-con-full e-flex pxl-row-scroll-none pxl-column-none pxl-full-content-with-space-none pxl-container-line-none pxl-container-video-background-none pxl-none overflow-visible e-con e-child "
-          data-id="51c913b"
-          data-element_type="container"
-          data-e-type="container"
-        >
-          <div
-            className="elementor-element elementor-element-a161ae9 pxl-none overflow-visible elementor-widget elementor-widget-pxl_image"
-            data-id="a161ae9"
-            data-element_type="widget"
-            data-e-type="widget"
-            data-widget_type="pxl_image.default"
-          >
-            <div className="elementor-widget-container">
-              <div
-                id="pxl_image-a161ae9-2038"
-                className="pxl-image-single  pxl-disable-parallax-sm pxl-hide-sr-lg  "
-                data-wow-delay="ms"
-              >
-                <div className="pxl-item--inner" data-wow-delay="120ms">
-                  <div className="pxl-item--image " data-parallax-value="">
-                    <img loading="lazy" decoding="async" src="/uploads/2026/03/cl11.webp" className="no-lazyload attachment-full" alt="" />
+                    <img loading="lazy" decoding="async" src="/uploads/2026/03/archerwestern.png" className="no-lazyload attachment-full" alt="Archer Western" />
                   </div>
                 </div>
               </div>

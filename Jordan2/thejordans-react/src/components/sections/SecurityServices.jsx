@@ -1,6 +1,6 @@
 import './securityServices.css';
 
-const PHOTO_NOTE = 'Illustrative stock photography from Pexels. The people pictured are not affiliated with First Responder Protective Services.';
+const PHOTO_NOTE = 'Illustrative stock photography from Pexels. The people pictured are not affiliated with WorldBridgeXpress.';
 
 function Mark() {
   return (
@@ -46,7 +46,7 @@ export default function SecurityServices() {
               Active-Duty Police <strong>Officers</strong> For Your Private Security Needs.
             </h1>
             <p className="security-lede">
-              First Responder Protective Services (FRPS) is a Texas-founded security firm led by law enforcement and firefighting professionals, delivering reliable protection services for businesses and communities.
+              WorldBridgeXpress is a Texas-founded security firm led by law enforcement and firefighting professionals, delivering reliable protection services for businesses and communities.
             </p>
             <a className="security-button" href="/contact">
               Learn More <span aria-hidden="true">⟶</span>
@@ -59,15 +59,15 @@ export default function SecurityServices() {
         <div className="security-container security-founded__grid">
           <div className="security-founded__copy">
             <Mark />
-            <h2 id="security-founded-title">FRPS Founded In 2019</h2>
+            <h2 id="security-founded-title">WorldBridgeXpress Founded In 2019</h2>
             <p>
-              First Responder Protective Services (FRPS) was founded by a team of experienced law enforcement executives to provide highly trained, commissioned off-duty police officers in Dallas and throughout Texas for private security needs. Over the years, FRPS has grown into a national security services provider, delivering professional solutions including off-duty police security, armed and unarmed security officers, high-value cargo escorts, and mobile surveillance platforms.
+              WorldBridgeXpress was founded by a team of experienced law enforcement executives to provide highly trained, commissioned off-duty police officers in Dallas and throughout Texas for private security needs. Over the years, WorldBridgeXpress has grown into a national security services provider, delivering professional solutions including off-duty police security, armed and unarmed security officers, high-value cargo escorts, and mobile surveillance platforms.
             </p>
             <p>
-              Our team manages every aspect of the security process—from recruiting and vetting qualified officers to scheduling, supervision, insurance coverage, and federal contractor compliance. FRPS carries comprehensive insurance coverage to protect our clients and their operations.
+              Our team manages every aspect of the security process—from recruiting and vetting qualified officers to scheduling, supervision, insurance coverage, and federal contractor compliance. WorldBridgeXpress carries comprehensive insurance coverage to protect our clients and their operations.
             </p>
             <p>
-              Whether you need off-duty police officers, event security, construction site protection, or high-value cargo escort services, our team handles all operational details. Simply tell us when and where security services are needed, and FRPS will coordinate the rest.
+              Whether you need off-duty police officers, event security, construction site protection, or high-value cargo escort services, our team handles all operational details. Simply tell us when and where security services are needed, and WorldBridgeXpress will coordinate the rest.
             </p>
             <p>
               We are a fully licensed and insured company that prides ourselves in providing the highest level of protection and service to our clients. All of our officers are covered under our $1,000,000 workers compensation policy and we carry a $1,000,000 general liability policy to reduce your liability.
@@ -129,7 +129,7 @@ export default function SecurityServices() {
               <Mark />
               <h2>State-Certified <strong>Police Officers You Can Trust</strong></h2>
               <p>
-                First Responder Protective Services uses off-duty police officers to provide armed security across the United States. All our off duty police officers are highly trained, state-certified police officers who are actively employed by local, county, and state law enforcement agencies.
+                WorldBridgeXpress uses off-duty police officers to provide armed security across the United States. All our off duty police officers are highly trained, state-certified police officers who are actively employed by local, county, and state law enforcement agencies.
               </p>
             </div>
           </article>

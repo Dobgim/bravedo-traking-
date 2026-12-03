@@ -6,15 +6,12 @@ import './homeHighlights.css';
  * "Unique Value Propositions". Edit the lists below to change the text.
  */
 
-// Partner logos (replace with real partner logos as agreements are signed)
+// Confirmed partners; keep this list to companies with a real partnership.
 const PARTNERS = [
-  { name: 'Logistics partner', src: '/uploads/2026/03/cl2.webp' },
-  { name: 'Logistics partner', src: '/uploads/2026/03/cl3.webp' },
-  { name: 'Logistics partner', src: '/uploads/2026/03/cll8.webp' },
-  { name: 'Logistics partner', src: '/uploads/2026/03/cl9.webp' },
-  { name: 'Logistics partner', src: '/uploads/2026/03/cl10.webp' },
-  { name: 'Logistics partner', src: '/uploads/2026/03/cl11.webp' },
-  { name: 'FedEx', src: '/uploads/2026/03/fedex.svg' },
+  { name: 'FedEx', src: '/uploads/2026/03/fedex.svg', className: 'fedex' },
+  { name: 'DHL', src: '/uploads/2026/03/dhl.svg', className: 'dhl' },
+  { name: 'UPS', src: '/uploads/2026/03/ups.svg', className: 'ups' },
+  { name: 'Archer Western', src: '/uploads/2026/03/archerwestern.png', className: 'archer' },
 ];
 
 const SERVICES = [
@@ -129,6 +126,7 @@ export function TrustedPartners() {
                 <img
                   src={partner.src}
                   alt={i >= PARTNERS.length ? '' : partner.name}
+                  className={`wbxh-marquee__logo--${partner.className}`}
                   loading="lazy"
                   decoding="async"
                   width="200"

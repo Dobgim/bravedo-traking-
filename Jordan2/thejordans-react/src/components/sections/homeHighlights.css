@@ -127,17 +127,24 @@
 }
 .wbxh-marquee__track img {
   display: block;
-  max-width: 190px;
-  max-height: 76px;
-  width: 100%;
-  height: 100%;
+  max-width: 220px;
+  max-height: 100px;
+  width: auto;
+  height: auto;
   object-fit: contain;
-  filter: brightness(0.7) contrast(1.1);
-  transform: scale(1.5);
 }
-.wbxh-marquee__track img[src$='fedex.svg'] {
-  filter: none;
-  transform: none;
+.wbxh-marquee__logo--fedex {
+  width: 210px !important;
+}
+.wbxh-marquee__logo--dhl {
+  width: 210px !important;
+}
+.wbxh-marquee__logo--ups {
+  width: 82px !important;
+  max-height: 104px !important;
+}
+.wbxh-marquee__logo--archer {
+  width: 180px !important;
 }
 @keyframes wbxh-scroll {
   to {
@@ -408,7 +415,7 @@
   .wbxh-marquee__track li {
     width: 232px;
     height: 142px;
-    padding: 20px;
+    padding: 18px;
   }
 }
 @media (min-width: 481px) and (max-width: 767px) {
