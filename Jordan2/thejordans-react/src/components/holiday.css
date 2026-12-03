@@ -151,51 +151,6 @@
   }
 }
 
-/* ---------- Santa's sleigh, flying across now and then ---------- */
-.xmas-sleigh {
-  position: fixed;
-  top: 120px;
-  left: 0;
-  z-index: 99989;
-  width: 220px;
-  pointer-events: none;
-  animation: xmas-fly 26s linear infinite;
-  animation-delay: 3s;
-  transform: translateX(-260px);
-}
-.xmas-sleigh svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
-  animation: xmas-bob 1.6s ease-in-out infinite alternate;
-}
-@keyframes xmas-fly {
-  0% {
-    transform: translateX(-260px) translateY(0);
-  }
-  35% {
-    transform: translateX(calc(100vw + 40px)) translateY(-40px);
-  }
-  100% {
-    transform: translateX(calc(100vw + 40px)) translateY(-40px);
-  }
-}
-@keyframes xmas-bob {
-  from {
-    transform: translateY(0) rotate(-2deg);
-  }
-  to {
-    transform: translateY(6px) rotate(2deg);
-  }
-}
-@media (max-width: 600px) {
-  .xmas-sleigh {
-    top: 90px;
-    width: 150px;
-  }
-}
-
 /* ---------- snow ---------- */
 .xmas-snow {
   position: fixed;

@@ -8,12 +8,13 @@ import './homeHighlights.css';
 
 // Partner logos (replace with real partner logos as agreements are signed)
 const PARTNERS = [
-  '/uploads/2026/03/cl2.webp',
-  '/uploads/2026/03/cl3.webp',
-  '/uploads/2026/03/cll8.webp',
-  '/uploads/2026/03/cl9.webp',
-  '/uploads/2026/03/cl10.webp',
-  '/uploads/2026/03/cl11.webp',
+  { name: 'Logistics partner', src: '/uploads/2026/03/cl2.webp' },
+  { name: 'Logistics partner', src: '/uploads/2026/03/cl3.webp' },
+  { name: 'Logistics partner', src: '/uploads/2026/03/cll8.webp' },
+  { name: 'Logistics partner', src: '/uploads/2026/03/cl9.webp' },
+  { name: 'Logistics partner', src: '/uploads/2026/03/cl10.webp' },
+  { name: 'Logistics partner', src: '/uploads/2026/03/cl11.webp' },
+  { name: 'FedEx', src: '/uploads/2026/03/fedex.svg' },
 ];
 
 const SERVICES = [
@@ -110,14 +111,29 @@ export function TrustedPartners() {
   return (
     <section className="wbxh wbxh-partners" aria-labelledby="wbxh-partners-title">
       <div className="wbxh-wrap">
+        <div className="wbxh-partners__ornament" aria-hidden="true">
+          <span />
+          <svg viewBox="0 0 32 36" fill="none">
+            <path d="M16 2 29 7v9c0 8-5.3 14.2-13 18C8.3 30.2 3 24 3 16V7l13-5Z" fill="#26307a" />
+            <path d="M10 12c2-3 8-3 11 0 2 2 1 4-2 5l-5 2c-2 1-2 3 0 4 2 1 5 1 7-1" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+          <span />
+        </div>
         <h2 id="wbxh-partners-title" className="wbxh-partners__title">
           Trusted <strong>Partners</strong>
         </h2>
         <div className="wbxh-marquee">
           <ul className="wbxh-marquee__track">
-            {row.map((src, i) => (
+            {row.map((partner, i) => (
               <li key={i} aria-hidden={i >= PARTNERS.length ? 'true' : undefined}>
-                <img src={src} alt="" loading="lazy" width="160" height="60" />
+                <img
+                  src={partner.src}
+                  alt={i >= PARTNERS.length ? '' : partner.name}
+                  loading="lazy"
+                  decoding="async"
+                  width="200"
+                  height="72"
+                />
               </li>
             ))}
           </ul>

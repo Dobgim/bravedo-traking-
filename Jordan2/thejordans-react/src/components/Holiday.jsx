@@ -4,8 +4,8 @@ import HolidayWelcome from './HolidayWelcome.jsx';
 
 /*
  * Christmas decorations (hand-written): a pine garland with hanging baubles,
- * gold stars and a ribbon with the Season's Greetings, Santa's sleigh flying
- * across the page now and then, Santa hats on the logo, and gentle snowfall.
+ * gold stars and a ribbon with the Season's Greetings, Santa hats on the logo,
+ * and gentle snowfall.
  * They switch themselves on from 1 December to 6 January, so nothing has to
  * be removed after the holidays. Nothing here blocks clicks; motion is
  * skipped for visitors who prefer reduced motion.
@@ -56,37 +56,6 @@ function Garland() {
       </div>
     </div>
   );
-}
-
-const SLEIGH = (
-  <svg viewBox="0 0 260 70" aria-hidden="true">
-    <g fill="#5b3a1e">
-      {/* reindeer */}
-      {[0, 46, 92].map((x) => (
-        <g key={x} transform={`translate(${x} 0)`}>
-          <path d="M8 40c6-6 18-7 26-4l6-8 2 2-4 8c2 2 2 6 0 8l-4 2 2 12h-3l-3-10-14 1-3 9h-3l1-11c-4-1-6-4-3-9z" />
-          <path d="M40 28l-3-9 3 1 1-5 2 6 3-4-1 7-3 4z" />
-        </g>
-      ))}
-    </g>
-    <path d="M30 38 L150 40" stroke="#c9a227" strokeWidth="1.4" fill="none" />
-    {/* sleigh */}
-    <path d="M150 30h62c10 0 14 10 12 20l-6 6h-62c-8 0-12-6-10-12z" fill="#d6121f" />
-    <path d="M146 60h82c6 0 10-4 12-8" stroke="#c9a227" strokeWidth="3" fill="none" strokeLinecap="round" />
-    {/* Santa */}
-    <circle cx="190" cy="22" r="8" fill="#f2c9a0" />
-    <path d="M180 30c2-8 18-8 20 0z" fill="#d6121f" />
-    <path d="M182 18c2-10 14-12 18-2z" fill="#d6121f" />
-    <circle cx="200" cy="14" r="3" fill="#fff" />
-    <path d="M183 26c3 6 11 6 14 0" fill="#fff" />
-    {/* presents */}
-    <rect x="206" y="18" width="12" height="12" fill="#1f8f4e" />
-    <rect x="216" y="22" width="10" height="9" fill="#2f6fde" />
-  </svg>
-);
-
-function Sleigh() {
-  return <div className="xmas-sleigh">{SLEIGH}</div>;
 }
 
 function Snow() {
@@ -196,7 +165,7 @@ export function HolidayBanner() {
   return isHolidaySeason() ? <Garland /> : null;
 }
 
-/** Snow, the sleigh and Santa hats on the logos; nothing outside the season. */
+/** Snow and Santa hats on the logos; nothing outside the season. */
 export function HolidayEffects() {
   const on = isHolidaySeason();
   const calm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -217,7 +186,6 @@ export function HolidayEffects() {
     <>
       <StickyGarland />
       <Snow />
-      <Sleigh />
       <HolidayWelcome />
     </>
   );
