@@ -15,6 +15,7 @@ import Sustainability from './sections/Sustainability.jsx';
 import RoadFreight from './sections/RoadFreight.jsx';
 import Testimonials from './sections/Testimonials.jsx';
 import { CoreServices, TrustedPartners, ValueProps } from './sections/HomeHighlights.jsx';
+import SecurityServices from './sections/SecurityServices.jsx';
 import RequestQuote from './sections/RequestQuote.jsx';
 import Insights from './sections/Insights.jsx';
 import Faq from './sections/Faq.jsx';
@@ -23,6 +24,7 @@ export default function Home() {
   return (
     <ThemePage>
       <Hero />
+      <SecurityServices />
       <TrackShipment />
       <TrustedPartners />
       <CoreServices />
