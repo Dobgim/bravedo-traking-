@@ -449,6 +449,10 @@ export default function Footer() {
                         <div className="pxl-item--inner  " data-wow-delay="ms">
                           <p>
                             <a href="/policies">Terms &amp; Conditions</a>
+                            {" · "}
+                            <a href="#cookie-settings" data-cookie-settings="">
+                              Cookie Settings
+                            </a>
                           </p>
                         </div>
                       </div>

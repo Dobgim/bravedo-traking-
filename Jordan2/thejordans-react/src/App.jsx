@@ -8,6 +8,7 @@ import SearchPopup from './components/SearchPopup.jsx';
 import CartSidebar from './components/CartSidebar.jsx';
 import WishlistPopup from './components/WishlistPopup.jsx';
 import ContactWidget from './components/ContactWidget.jsx';
+import CookieConsent from './components/CookieConsent.jsx';
 import SiteForms from './components/SiteForms.jsx';
 import { AboutPage, ContactPage, NewsDetailPage, NewsPage, NotFoundPage, PoliciesPage, ServicesPage, SitemapPage } from './components/Pages.jsx';
 import { AccountPage, ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage } from './components/AuthPages.jsx';
@@ -113,6 +114,7 @@ export default function App() {
       </div>
       <WishlistPopup />
       <ContactWidget />
+      <CookieConsent />
       <SiteForms />
       <HolidayEffects />
     </>

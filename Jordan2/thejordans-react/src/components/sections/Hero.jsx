@@ -80,7 +80,7 @@ export default function Hero() {
               <div className="elementor-widget-container">
                 <div id="pxl-pxl_heading-0db4054-2500" className="pxl-heading   px-sub-title-default-style ">
                   <div className="pxl-heading--inner">
-                    <h3 className="pxl-item--title style-default color highlight-default " data-wow-delay="ms">{" Smart Logistics Solutions That Move Your Business Forward. "}</h3>
+                    <h3 className="pxl-item--title style-default color highlight-default " data-wow-delay="ms">{" Your Full-Service Logistics & Shipment Tracking Provider "}</h3>
                   </div>
                 </div>
               </div>
@@ -97,7 +97,7 @@ export default function Hero() {
                 <div className="pxl-text-editor default ">
                   <div className="pxl-item--inner  " data-wow-delay="ms">
                     <p>
-                      From pickup to delivery, track and manage every shipment in one unified platform, built for speed, clarity, and operational efficiency.
+                      Air Freight, Sea Freight, Road Freight, Live Tracking &amp; More. Door-to-door delivery with 24/7 support and real-time updates from pickup to delivery.
                     </p>
                   </div>
                 </div>

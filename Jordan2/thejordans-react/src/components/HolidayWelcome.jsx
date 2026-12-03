@@ -110,6 +110,8 @@ export default function HolidayWelcome() {
   useEffect(() => {
     if (!open) return undefined;
     markSeen();
+    // the cookie bar waits until this pop-up is closed (CookieConsent.jsx)
+    window.__wbxWelcomeOpen = true;
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('keydown', onKey);
     // no auto-focus on touch screens (it would pop the keyboard up)
@@ -118,6 +120,8 @@ export default function HolidayWelcome() {
     return () => {
       document.removeEventListener('keydown', onKey);
       clearTimeout(focus);
+      window.__wbxWelcomeOpen = false;
+      window.dispatchEvent(new Event('wbx:welcome-closed'));
     };
   }, [open]);
 
