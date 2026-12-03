@@ -111,7 +111,7 @@ export function TrustedPartners() {
     <section className="wbxh wbxh-partners" aria-labelledby="wbxh-partners-title">
       <div className="wbxh-wrap">
         <h2 id="wbxh-partners-title" className="wbxh-partners__title">
-          Trusted Partners
+          Trusted <strong>Partners</strong>
         </h2>
         <div className="wbxh-marquee">
           <ul className="wbxh-marquee__track">
@@ -132,8 +132,12 @@ export function CoreServices() {
     <section className="wbxh wbxh-services" aria-labelledby="wbxh-services-title">
       <div className="wbxh-wrap">
         <div className="wbxh-head">
-          <span className="wbxh-kicker">What we do</span>
-          <h2 id="wbxh-services-title">Our Core Services</h2>
+          <span className="wbxh-ornament" aria-hidden="true">
+            <Icon name="globe" />
+          </span>
+          <h2 id="wbxh-services-title">
+            Our Core <strong>Services</strong>
+          </h2>
         </div>
         <div className="wbxh-grid">
           {SERVICES.map((s) => (
@@ -150,7 +154,7 @@ export function CoreServices() {
                 </h3>
                 <p>{s.text}</p>
                 <a className="wbxh-more" href={s.href}>
-                  Learn More <span aria-hidden="true">→</span>
+                  Learn More <span aria-hidden="true">⟶</span>
                 </a>
               </div>
             </article>
