@@ -13,6 +13,12 @@ function friendlyError(error) {
     return new Error('The tracking number may only use letters, numbers and dashes (4–40 characters).');
   }
   if (error?.code === '23514') return new Error('Some details are missing or invalid. Please check the required fields.');
+  if (error?.code === '23503' && /customer_(payments|withdrawals)/.test(msg)) {
+    return new Error('This shipment has customer payments or withdrawals recorded on it, so it cannot be deleted.');
+  }
+  if (/could not find the function|schema cache/i.test(msg) && /admin_customer|customer_/.test(msg)) {
+    return new Error('The customer wallet is not set up in the database yet. Run the customer_wallet migration in Supabase.');
+  }
   if (error?.code === 'PGRST116') return new Error('Not found, or you no longer have access.');
   if (/JWT|not authenticated|invalid claim/i.test(msg)) return new Error('Your session has expired. Please sign in again.');
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return new Error('Cannot reach the database. Check your internet connection.');
@@ -278,4 +284,81 @@ export async function notifyShipment(shipmentId, type, extra = {}) {
     throw friendlyError({ message: msg });
   }
   return data;
+}
+
+/* ---------------- customers & wallet ---------------- */
+const num = (v) => Number(v) || 0;
+
+/** Registered website customers with their totals. */
+export async function listCustomers() {
+  const rows = must(await database().rpc('admin_customers')) || [];
+  return rows.map((c) => ({ ...c, paid: num(c.paid), withdrawn: num(c.withdrawn) }));
+}
+
+/** Per-shipment balances for one customer. */
+export async function getCustomerWallet(userId) {
+  const rows = must(await database().rpc('admin_customer_wallet', { p_user: userId })) || [];
+  return rows.map((r) => ({ ...r, paid: num(r.paid), withdrawn: num(r.withdrawn), pending: num(r.pending), available: num(r.available) }));
+}
+
+export async function listCustomerPayments(userId) {
+  const rows = must(
+    await database()
+      .from('customer_payments')
+      .select('*, shipments(tracking_number)')
+      .eq('user_id', userId)
+      .order('paid_at', { ascending: false })
+      .order('created_at', { ascending: false })
+  );
+  return rows.map((p) => ({ ...p, amount: num(p.amount), trackingNumber: p.shipments?.tracking_number || '' }));
+}
+
+/** Records a payment; the shipment is found by its tracking number. */
+export async function addCustomerPayment({ userId, trackingNumber, amount, method, reference, note, paidAt }) {
+  const code = String(trackingNumber || '').replace(/\s/g, '').toUpperCase();
+  const ship = must(await database().from('shipments').select('id').eq('tracking_number', code).maybeSingle());
+  if (!ship) throw new Error(`There is no shipment with tracking number ${code || '(empty)'}.`);
+  must(
+    await database()
+      .from('customer_payments')
+      .insert({
+        user_id: userId,
+        shipment_id: ship.id,
+        amount: Math.round(Number(amount) * 100) / 100,
+        method: method.trim(),
+        reference: reference.trim(),
+        note: note.trim(),
+        paid_at: paidAt || undefined,
+      })
+  );
+}
+
+export async function deleteCustomerPayment(id) {
+  must(await database().from('customer_payments').delete().eq('id', id));
+}
+
+/** Withdrawal requests, newest first; optionally only one status or one customer. */
+export async function listWithdrawals({ status, userId } = {}) {
+  let q = database().from('customer_withdrawals').select('*, shipments(tracking_number, status)').order('created_at', { ascending: false });
+  if (status) q = q.eq('status', status);
+  if (userId) q = q.eq('user_id', userId);
+  return must(await q).map((w) => ({
+    ...w,
+    amount: num(w.amount),
+    trackingNumber: w.shipments?.tracking_number || '',
+    shipmentStatus: w.shipments?.status || '',
+  }));
+}
+
+/** Marks a pending request as paid (money sent) or rejected. */
+export async function processWithdrawal(id, status, adminNote = '') {
+  must(
+    await database()
+      .from('customer_withdrawals')
+      .update({ status, admin_note: adminNote.trim() })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .select('id')
+      .single()
+  );
 }

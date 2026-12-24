@@ -1,0 +1,65 @@
+/* Header Sign In / Sign Up buttons (HeaderAccount.jsx). */
+.wbx-acct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.2s ease;
+}
+.wbx-acct.is-loading {
+  opacity: 0;
+}
+.wbx-acct--top {
+  margin-left: 22px;
+}
+.wbx-acct .wbx-acct__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1.5px solid #11194e;
+  border-radius: 8px;
+  font: 600 14px/1 'Public Sans', sans-serif;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.wbx-acct .wbx-acct__btn--ghost {
+  background: #fff;
+  color: #11194e;
+}
+.wbx-acct .wbx-acct__btn--ghost:hover {
+  background: #11194e;
+  color: #fff;
+}
+.wbx-acct .wbx-acct__btn--solid {
+  border-color: #fe000b;
+  background: #fe000b;
+  color: #fff;
+}
+.wbx-acct .wbx-acct__btn--solid:hover {
+  border-color: #d10009;
+  background: #d10009;
+  color: #fff;
+}
+
+/* mobile header: beside the menu button (which is absolutely positioned at
+   the right of the same header bar) */
+.wbx-acct--mobile {
+  position: absolute;
+  top: 50%;
+  right: 66px;
+  z-index: 2;
+  transform: translateY(-50%);
+}
+.wbx-acct--mobile .wbx-acct__btn {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+@media (min-width: 1200px) {
+  .wbx-acct--mobile {
+    display: none;
+  }
+}

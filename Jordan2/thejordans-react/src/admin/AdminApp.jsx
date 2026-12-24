@@ -9,6 +9,7 @@ import ShipmentForm from './pages/ShipmentForm.jsx';
 import Invoice from './pages/Invoice.jsx';
 import Quotes from './pages/Quotes.jsx';
 import Subscribers from './pages/Subscribers.jsx';
+import Customers, { CustomerDetail } from './pages/Customers.jsx';
 import Settings from './pages/Settings.jsx';
 
 const AuthContext = createContext(null);
@@ -17,6 +18,7 @@ export const useAuth = () => useContext(AuthContext);
 const NAV = [
   { to: '/', label: 'Overview', icon: 'dashboard', end: true },
   { to: '/shipments', label: 'Shipments', icon: 'truck' },
+  { to: '/customers', label: 'Customers', icon: 'users' },
   { to: '/quotes', label: 'Quote requests', icon: 'quote' },
   { to: '/subscribers', label: 'Subscribers', icon: 'mail' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
@@ -106,6 +108,8 @@ function ConnectedAdminApp() {
           <Route path="shipments" element={<Shipments />} />
           <Route path="shipments/new" element={<ShipmentForm key="new" />} />
           <Route path="shipments/:id" element={<KeyedShipmentForm />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="customers/:id" element={<CustomerDetail />} />
           <Route path="quotes" element={<Quotes />} />
           <Route path="subscribers" element={<Subscribers />} />
           <Route path="settings" element={<Settings />} />

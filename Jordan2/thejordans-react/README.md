@@ -86,6 +86,22 @@ public website reaches the database only through four functions:
 | `submit_quote(json)` | Quote form |
 | `subscribe(email)` | Newsletter form |
 
+### Customer accounts and wallet
+
+Visitors create an account with **Sign Up** in the header. In **My account**
+(`/account`) they save tracking numbers and see a wallet of the payments the
+company recorded for them. Money on a shipment is locked until that shipment's
+status is **Delivered**; then the customer can request a withdrawal. In the
+admin dashboard, **Customers** lists every account: record payments, see
+balances, and mark withdrawal requests Paid or Rejected.
+
+Database: `supabase/migrations/20261224000000_customer_wallet.sql` (tables
+`customer_shipments`, `customer_payments`, `customer_withdrawals`, admin-only
+by row-level security). Customers reach their own records only through
+`my_wallet()`, `link_my_shipment()`, `unlink_my_shipment()`,
+`request_withdrawal()` and `cancel_my_withdrawal()`, which always act on the
+signed-in user; the delivery rule and the balance check are enforced there.
+
 ## Responsive layout and theme start-up
 
 - **Theme scripts start in the original order.** `src/useLegacyScripts.js`

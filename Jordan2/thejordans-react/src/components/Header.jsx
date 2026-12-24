@@ -1,3 +1,5 @@
+import HeaderAccount from './HeaderAccount.jsx';
+
 export default function Header() {
   return (
     <header id="pxl-header-elementor" className="is-sticky pxl-header-show">
@@ -174,6 +176,7 @@ export default function Header() {
                           </div>
                         </div>
                       </div>
+                      <HeaderAccount variant="top" />
                     </div>
                     <div
                       className="elementor-element elementor-element-25d5969 e-con-full static-menu e-flex pxl-row-scroll-none pxl-column-none pxl-full-content-with-space-none pxl-container-line-none pxl-container-video-background-none pxl-none overflow-visible e-con e-child "
@@ -1295,6 +1298,7 @@ export default function Header() {
                     <img src="/wp-content/themes/carryon/assets/img/wbx-logo.png" alt="" />
                   </a>
                 </div>
+                <HeaderAccount variant="mobile" />
                 <div id="pxl-nav-mobile">
                   <div className="pxl-nav-mobile-button pxl-anchor-divider pxl-cursor--cta">
                     <span className="pxl-icon-line pxl-icon-line1"></span>

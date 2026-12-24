@@ -12,7 +12,8 @@ import LiveChat from './components/LiveChat.jsx';
 import CookieConsent from './components/CookieConsent.jsx';
 import SiteForms from './components/SiteForms.jsx';
 import { AboutPage, ContactPage, NewsDetailPage, NewsPage, NotFoundPage, PoliciesPage, ServicesPage, SitemapPage } from './components/Pages.jsx';
-import { AccountPage, ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage } from './components/AuthPages.jsx';
+import AccountDashboard from './components/AccountDashboard.jsx';
+import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage } from './components/AuthPages.jsx';
 import { customerAuth } from './lib/customerAuth.js';
 import { HolidayBanner, HolidayEffects } from './components/Holiday.jsx';
 import useLegacyScripts from './useLegacyScripts.js';
@@ -41,7 +42,7 @@ function route() {
   if (path === '/signup') return { key: '', page: <SignUpPage /> };
   if (path === '/forgot-password') return { key: '', page: <ForgotPasswordPage /> };
   if (path === '/reset-password') return { key: '', page: <ResetPasswordPage /> };
-  if (path === '/account') return { key: '', page: <AccountPage /> };
+  if (path === '/account') return { key: '', page: <AccountDashboard /> };
   if (path === '/track')
     return {
       key: '/track',
