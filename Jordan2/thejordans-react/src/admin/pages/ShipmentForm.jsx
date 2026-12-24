@@ -983,7 +983,7 @@ function friendlyMailError(error) {
   if (/close_notify|connection|ECONN|timed out|timeout|socket/i.test(e)) return 'The mail server dropped the connection. Use “Resend failed” to try again.';
   if (/550|5\.1\.1|does not exist|unknown user|no such user/i.test(e)) return 'This email address does not exist — check it for typos.';
   if (/552|quota|out of storage|full/i.test(e)) return 'The recipient’s mailbox is full.';
-  if (/auth|535|invalid login/i.test(e)) return 'The email password in Supabase is wrong (SMTP_PASS).';
+  if (/auth|535|invalid login/i.test(e)) return 'The email password is wrong (SMTP_PASS in Vercel).';
   return e.length > 160 ? e.slice(0, 160) + '…' : e;
 }
 

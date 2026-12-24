@@ -6,11 +6,10 @@ import './auth.css';
  * Customer account pages (hand-written): /login, /signup, /forgot-password,
  * /reset-password and /account. Accounts are optional - anyone can track a
  * shipment with its tracking number. Confirmation and reset emails are sent by
- * Supabase Auth from support@worldbridgexpress.com.
+ * our own API (server/email.js) from the company mailbox.
  */
 
 const SITE = 'WorldBridgeXpress';
-const origin = () => window.location.origin;
 
 function useTitle(title) {
   useEffect(() => {
@@ -214,11 +213,7 @@ export function SignInPage() {
   };
 
   const resend = async () => {
-    const { error: err } = await customerAuth.auth.resend({
-      type: 'signup',
-      email: email.trim(),
-      options: { emailRedirectTo: `${origin()}/account?welcome=1` },
-    });
+    const { error: err } = await customerAuth.auth.resend({ email: email.trim() });
     if (err) setError(authMessage(err));
     else {
       setError('');
@@ -294,22 +289,17 @@ export function SignUpPage() {
     const { data, error: err } = await customerAuth.auth.signUp({
       email: form.email.trim(),
       password: form.password,
-      options: {
-        data: { full_name: form.name.trim(), phone: form.phone.trim() },
-        emailRedirectTo: `${origin()}/account?welcome=1${next ? `&next=${encodeURIComponent(next)}` : ''}`,
-      },
+      options: { data: { full_name: form.name.trim(), phone: form.phone.trim() }, next: next || undefined },
     });
     setBusy(false);
     if (err) return setError(authMessage(err));
-    // Supabase hides whether an address is already registered: no identities = existing account
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      return setError('An account with this email already exists. Please sign in instead.');
-    }
+    // no confirmation email needed: the account is ready and signed in
+    if (data.session) return window.location.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/account?welcome=1');
     setSentTo(form.email.trim());
   };
 
   const resend = async () => {
-    const { error: err } = await customerAuth.auth.resend({ type: 'signup', email: sentTo, options: { emailRedirectTo: `${origin()}/account?welcome=1` } });
+    const { error: err } = await customerAuth.auth.resend({ email: sentTo, options: { next: new URLSearchParams(window.location.search).get('next') || undefined } });
     setInfo(err ? authMessage(err) : `A new confirmation email is on its way to ${sentTo}.`);
   };
 
@@ -398,7 +388,7 @@ export function ForgotPasswordPage() {
     e.preventDefault();
     setBusy(true);
     setError('');
-    const { error: err } = await customerAuth.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin()}/reset-password` });
+    const { error: err } = await customerAuth.auth.resetPasswordForEmail(email.trim());
     setBusy(false);
     if (err) setError(authMessage(err));
     else setSent(true);

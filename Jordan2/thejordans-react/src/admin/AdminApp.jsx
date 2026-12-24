@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { supabase } from '../lib/supabase.js';
+import { api, post } from '../lib/api.js';
 import { Icon } from './ui.jsx';
 import Login from './pages/Login.jsx';
 import Overview from './pages/Overview.jsx';
@@ -24,68 +24,35 @@ const NAV = [
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
-/** The signed-in user if they are listed in public.admins, otherwise null. */
-async function loadAdmin(session) {
-  if (!session) return null;
-  const { data, error } = await supabase
-    .from('admins')
-    .select('email, created_at')
-    .eq('user_id', session.user.id)
-    .maybeSingle();
-  if (error || !data) return null;
-  return { id: session.user.id, email: data.email || session.user.email, createdAt: data.created_at };
-}
-
 export default function AdminApp() {
-  if (!supabase) {
-    return (
-      <main className="boot">
-        <p role="status">The admin dashboard is unavailable until a Supabase connection is configured.</p>
-      </main>
-    );
-  }
-  return <ConnectedAdminApp />;
-}
-
-function ConnectedAdminApp() {
   // undefined while the session check is in flight, null when signed out
   const [user, setUser] = useState(undefined);
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      const admin = await loadAdmin(data.session);
-      if (data.session && !admin) await supabase.auth.signOut();
-      if (active) setUser(admin);
-    });
-    // expired refresh token, sign-out in another tab, ...
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') setUser(null);
-    });
+    api('admin/me')
+      .then((me) => active && setUser(me))
+      .catch(() => active && setUser(null));
+    // the server said the session expired (data.js)
+    const onSignedOut = () => setUser(null);
+    window.addEventListener('wbx-admin-signed-out', onSignedOut);
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
+      window.removeEventListener('wbx-admin-signed-out', onSignedOut);
     };
   }, []);
 
   const auth = {
     user,
     login: async (email, password) => {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        throw new Error(
-          /invalid login credentials/i.test(error.message) ? 'Incorrect email or password.' : error.message
-        );
+      try {
+        setUser(await post('admin/login', { email, password }));
+      } catch (err) {
+        throw new Error(/invalid login credentials/i.test(err.message) ? 'Incorrect email or password.' : err.message);
       }
-      const admin = await loadAdmin(data.session);
-      if (!admin) {
-        await supabase.auth.signOut();
-        throw new Error("This account doesn't have admin access.");
-      }
-      setUser(admin);
     },
     logout: async () => {
-      await supabase.auth.signOut();
+      await post('admin/logout').catch(() => {});
       setUser(null);
     },
   };

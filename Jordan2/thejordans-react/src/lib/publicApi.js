@@ -1,37 +1,15 @@
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js';
+import { post } from './api.js';
 
 /*
- * The website's only doors into the database: SECURITY DEFINER functions that
- * return or accept exactly what a visitor may see or send.
+ * The website's only doors into the database: API calls (server/api.js →
+ * PUBLIC) that return or accept exactly what a visitor may see or send.
  */
-async function rpc(fn, args) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error('The database connection is not configured yet. Please try again later.');
-  }
-
-  let res;
-  try {
-    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(args),
-    });
-  } catch {
-    throw new Error('We could not reach our server. Please check your connection and try again.');
-  }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.message || 'Something went wrong. Please try again.');
-  return data;
-}
+const rpc = (fn, args) => post(`public/${fn}`, args);
 
 /** Shipment for a tracking number, or null when unknown. */
 export const trackShipment = (code) => rpc('track_shipment', { p_code: code });
 
-/** Saves the receiver's delivery instruction (the database then emails the company). */
+/** Saves the receiver's delivery instruction (the server then emails the company). */
 export async function saveDeliveryInstruction(code, instruction, note = '') {
   const data = await rpc('save_delivery_instruction', { p_code: code, p_instruction: instruction, p_note: note });
   const messages = {

@@ -1,37 +1,57 @@
 # WorldBridgeXpress — Logistics & Freight
 
 A React rebuild of the WorldBridgeXpress website, with a live shipment-tracking map,
-an admin dashboard and printable invoices. Supabase provides the database and
-authentication. Configure the project URL and publishable key in the local
-`.env.local` file and in the deployment environment.
+an admin dashboard, printable invoices and customer accounts. The backend is
+our own Node.js API (`server/`, deployed as a Vercel function under `/api`)
+with a PostgreSQL database (Neon on Vercel). No Supabase.
 
 | URL | What |
 |---|---|
 | `/` | The website (same design, images and animations as the original) |
 | `/track` | Tracking page — search a tracking number, live map, status and history |
 | `/track?code=TJ-240001` | Tracking page for one shipment (invoice QR codes link here; old `/?track=` links redirect) |
-| `/admin` | Admin dashboard (Supabase Auth login) |
+| `/admin` | Admin dashboard (its own login) |
+| `/api/*` | The Node.js API (`server/api.js`) |
 
 ## Run locally
 
 ```bash
 npm install
-npm run dev        # http://localhost:5180  and  http://localhost:5180/admin
+npm run dev        # website + API: http://localhost:5180  and  http://localhost:5180/admin
 npm run build      # production build in dist/
 npm run preview
 ```
 
-The local Supabase settings are in the ignored `.env.local` file. For a new
-checkout, copy `.env.example` to `.env.local` and fill in the project URL and
-publishable key. Apply the SQL migrations in `supabase/migrations/` to the
-project before using tracking or admin data.
+`npm run dev` starts the API on port 8787 next to Vite (which forwards `/api`
+to it). Without `DATABASE_URL` the API uses a built-in development database in
+`./.data/pglite` (ignored by git), so nothing else has to be installed. Copy
+`.env.example` to `.env` and set at least `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+to sign in to `/admin`.
 
 ## Deploy on Vercel
 
-Import this repository in Vercel and deploy — `vercel.json` already sets the
-framework (Vite), the build command, the `dist` output and the `/admin`
-rewrites. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the
-deployment environment and apply the SQL migrations in `supabase/migrations/`.
+Import this repository in Vercel (Root Directory: `thejordans-react`) —
+`vercel.json` already sets the framework (Vite), the build, the `/admin`
+rewrites and the API function (`api/[...path].js`).
+
+1. **Database:** Project → Storage → Create Database → **Neon** (free) →
+   connect it to the project. This adds `DATABASE_URL`. The tables are created
+   automatically on the first request.
+2. **Environment variables** (Project → Settings → Environment Variables):
+   - `AUTH_SECRET` — a random string of 32+ characters
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` — your first `/admin` login
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (and optionally
+     `SMTP_FROM`) — the mailbox that sends shipment and account emails
+   - `SITE_URL` — e.g. `https://worldbridgexpress.com`
+   - `VITE_GOOGLE_MAPS_API_KEY` — optional, or set the key in Admin → Settings
+3. **Redeploy** so the variables take effect, then sign in at `/admin`.
+
+Check the API at `/api/health` (`{"ok":true,"email":true}` when email is set up).
+
+**Copying the old data:** `tools/import-from-supabase.mjs` copies shipments,
+tracking history, quotes, subscribers, settings and the email log from the old
+Supabase project, using only the website's old admin login (see the top of the
+file). Passwords cannot be copied: customers sign up again.
 
 After the first deploy, restrict your Google Maps key (Google Cloud → APIs &
 Services → Credentials) to your Vercel domain and `localhost`.
@@ -49,9 +69,9 @@ Services → Credentials) to your Vercel domain and `localhost`.
 - **Settings** — change password, Google Maps API key, company and invoice
   details, administrators.
 
-Adding another admin: create the user in Supabase (Authentication → Users →
-Add user, tick *Auto confirm*), then grant access in **Settings →
-Administrators** with the same email.
+Adding another admin: **Settings → Administrators** — enter their email and a
+starting password (or only the email, if they already have a customer
+account).
 
 ## How the moving package works
 
@@ -75,9 +95,11 @@ distance covered = progress_km + (status is In Transit / Out for Delivery
 
 ## Database
 
-`supabase/migrations/` holds the full schema. Every table has row-level
-security: only users listed in `public.admins` can read or change data. The
-public website reaches the database only through four functions:
+`server/schema.js` holds the full schema (applied automatically; bump
+`SCHEMA_VERSION` after changing it). The browser never talks to the database:
+every request goes through `server/api.js`, which checks the sign-in first.
+Admin routes (`/api/admin/*`) need an admin session; the public website uses
+only these functions (`/api/public/*`):
 
 | Function | Purpose |
 |---|---|
@@ -85,6 +107,17 @@ public website reaches the database only through four functions:
 | `get_public_settings()` | Map key + public contact details |
 | `submit_quote(json)` | Quote form |
 | `subscribe(email)` | Newsletter form |
+| `shipment_invoice(code)` | Invoice charges on the tracking page |
+| `save_delivery_instruction(...)` | Receiver's delivery choice (emails the company) |
+
+Sign-in: passwords are hashed with bcrypt; sessions are signed tokens in
+HttpOnly cookies (separate cookies for customers and admins), and every
+non-GET request must carry the `X-Requested-With: wbx` header, which other
+websites cannot send. Failed sign-ins are rate limited.
+
+Emails (`server/email.js`): shipment created / status changed (switch in
+Settings), reminders, the admin's own emails, resending failed ones, delivery
+instruction notices, and account confirmation / password reset emails.
 
 ### Customer accounts and wallet
 
@@ -95,9 +128,9 @@ status is **Delivered**; then the customer can request a withdrawal. In the
 admin dashboard, **Customers** lists every account: record payments, see
 balances, and mark withdrawal requests Paid or Rejected.
 
-Database: `supabase/migrations/20261224000000_customer_wallet.sql` (tables
-`customer_shipments`, `customer_payments`, `customer_withdrawals`, admin-only
-by row-level security). Customers reach their own records only through
+Database tables `customer_shipments`, `customer_payments` and
+`customer_withdrawals` (admin-only through `/api/admin/*`). Customers reach
+their own records only through `/api/rpc/` →
 `my_wallet()`, `link_my_shipment()`, `unlink_my_shipment()`,
 `request_withdrawal()` and `cancel_my_withdrawal()`, which always act on the
 signed-in user; the delivery rule and the balance check are enforced there.
@@ -105,8 +138,7 @@ signed-in user; the delivery rule and the balance check are enforced there.
 Payments and withdrawals can be in any currency except the CFA francs (XOF,
 XAF), which the database refuses. Balances are kept per currency (euros and
 dollars are never added together) and a withdrawal is paid in the currency
-the customer paid in: `20261225000000_wallet_currencies.sql`, run after the
-wallet migration.
+the customer paid in.
 
 ## Responsive layout and theme start-up
 
@@ -135,10 +167,14 @@ index.html / admin.html      the two entry points (website, dashboard)
 public/                      the theme's CSS, JS, fonts and images, unchanged
 src/components/              website: header, footer, 19 home-page sections,
                              SiteForms (form wiring), TrackingModal, ShipmentMap
-src/lib/                     Supabase config, public API, Google Maps loader,
-                             movement maths (tracking.js)
+src/lib/                     API client, customer accounts, wallet, Google Maps
+                             loader, movement maths (tracking.js)
 src/admin/                   dashboard: data layer, pages, invoice
-supabase/migrations/         database schema, security rules and functions
+api/[...path].js             Vercel function → server/api.js
+server/                      Node.js backend: api.js (routes), db.js (Postgres /
+                             local PGlite), schema.js, auth.js, email.js,
+                             index.js (local dev server)
+tools/import-from-supabase.mjs  one-time copy of the old Supabase data
 tools/convert.mjs            regenerates the website components from the
                              original static export (needs ../demo6.* locally)
 tools/verify.mjs             checks the rendered site still matches the original

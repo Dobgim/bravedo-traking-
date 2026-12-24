@@ -271,13 +271,15 @@ function AdminsCard() {
   const { user } = useAuth();
   const admins = useResource(listAdmins);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const saver = useSaver();
 
   const grant = (e) => {
     e.preventDefault();
     saver.run(async () => {
-      await grantAdmin(email.trim());
+      await grantAdmin(email.trim(), password);
       setEmail('');
+      setPassword('');
       await admins.reload();
     }, 'Admin access granted.');
   };
@@ -326,14 +328,22 @@ function AdminsCard() {
           <span>Give admin access</span>
           <div className="inline-form">
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="person@company.com" required />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password (new accounts only)"
+              autoComplete="new-password"
+              minLength={8}
+            />
             <button type="submit" className="btn btn--dark" disabled={saver.busy || !email}>
               Grant
             </button>
           </div>
         </form>
         <p className="form-note">
-          First create the person's login in Supabase (Authentication → Users → Add user, tick “Auto confirm”), then grant
-          access here with the same email.
+          For someone new, enter their email and choose a password for them (at least 8 characters) — they can change it
+          later in Settings. If they already have a customer account on the website, leave the password empty.
         </p>
       </div>
     </section>

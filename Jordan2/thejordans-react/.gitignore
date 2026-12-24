@@ -6,3 +6,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# local database (npm run dev)
+.data/

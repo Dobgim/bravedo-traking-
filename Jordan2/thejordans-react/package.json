@@ -13,17 +13,23 @@
     "verify": "node tools/verify.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.116.0",
+    "@vercel/functions": "^1.6.0",
+    "bcryptjs": "^2.4.3",
     "html2canvas-pro": "^1.6.7",
+    "jose": "^5.10.0",
     "jsbarcode": "^3.12.3",
     "jspdf": "^2.5.2",
+    "nodemailer": "^6.10.1",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
     "@vitejs/plugin-react": "^4.3.1",
+    "concurrently": "^9.2.5",
     "node-html-parser": "^6.1.13",
     "vite": "^5.4.8"
   }

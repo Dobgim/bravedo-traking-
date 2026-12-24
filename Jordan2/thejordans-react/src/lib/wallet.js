@@ -4,20 +4,16 @@ import { customerAuth } from './customerAuth.js';
  * The signed-in customer's wallet: saved shipments, payments recorded by the
  * company, and withdrawal requests. Everything goes through database functions
  * that only ever act on the signed-in customer's own records
- * (supabase/migrations/*_customer_wallet.sql).
+ * (server/schema.js, called through server/api.js → WALLET).
  */
 
 async function call(fn, args) {
-  if (!customerAuth) throw new Error('The database connection is not configured yet. Please try again later.');
   const { data, error } = await customerAuth.rpc(fn, args);
   if (error) {
     if (/Failed to fetch|NetworkError|Load failed/i.test(error.message)) {
       throw new Error('We could not reach our server. Please check your connection and try again.');
     }
-    if (/JWT|sign in/i.test(error.message)) throw new Error('Your session has expired. Please sign in again.');
-    if (/could not find the function|schema cache/i.test(error.message)) {
-      throw new Error('Your wallet is being set up. Please check back a little later.');
-    }
+    if (error.status === 401 || /sign in/i.test(error.message)) throw new Error('Your session has expired. Please sign in again.');
     throw new Error(error.message || 'Something went wrong. Please try again.');
   }
   return data;

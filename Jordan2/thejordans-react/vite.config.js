@@ -33,6 +33,6 @@ export default defineConfig({
       },
     },
   },
-  server: { port: 5180 },
-  preview: { port: 5180 },
+  server: { port: 5180, proxy: { '/api': 'http://localhost:8787' } },
+  preview: { port: 5180, proxy: { '/api': 'http://localhost:8787' } },
 });
