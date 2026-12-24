@@ -32,7 +32,7 @@ to sign in to `/admin`.
 
 Import this repository in Vercel (Root Directory: `thejordans-react`) —
 `vercel.json` already sets the framework (Vite), the build, the `/admin`
-rewrites and the API function (`api/[...path].js`).
+rewrites and the API function (`api/index.js`).
 
 1. **Database:** Project → Storage → Create Database → **Neon** (free) →
    connect it to the project. This adds `DATABASE_URL`. The tables are created
@@ -170,7 +170,7 @@ src/components/              website: header, footer, 19 home-page sections,
 src/lib/                     API client, customer accounts, wallet, Google Maps
                              loader, movement maths (tracking.js)
 src/admin/                   dashboard: data layer, pages, invoice
-api/[...path].js             Vercel function → server/api.js
+api/index.js                 Vercel function → server/api.js
 server/                      Node.js backend: api.js (routes), db.js (Postgres /
                              local PGlite), schema.js, auth.js, email.js,
                              index.js (local dev server)

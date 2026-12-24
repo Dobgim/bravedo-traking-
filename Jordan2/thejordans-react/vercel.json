@@ -6,6 +6,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/index?__path=:path*"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     },
@@ -78,7 +82,7 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "functions": {
-    "api/[...path].js": {
+    "api/index.js": {
       "maxDuration": 30
     }
   }

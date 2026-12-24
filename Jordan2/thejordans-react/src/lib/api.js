@@ -28,7 +28,14 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(data?.error || (res.status === 404 ? 'Not found.' : 'Something went wrong. Please try again.'), res.status, data?.code);
+    // our API sends { error: 'text' }; Vercel's own error pages send { error: { message } }
+    const ours = typeof data?.error === 'string' ? data.error : '';
+    throw new ApiError(
+      ours ||
+        (res.status === 404 ? 'The server could not be reached (404). Please try again shortly.' : 'Something went wrong. Please try again.'),
+      res.status,
+      data?.code
+    );
   }
   return data;
 }

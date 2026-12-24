@@ -6,7 +6,7 @@
  *   /api/rpc/<fn>        the signed-in customer's wallet
  *   /api/admin/*         the admin dashboard (admins only)
  *
- * Runs on Vercel as a single serverless function (api/[...path].js) and
+ * Runs on Vercel as a single serverless function (api/index.js) and
  * locally through server/index.js. The browser never talks to the database
  * directly: every request is checked here first.
  */
@@ -706,7 +706,10 @@ async function adminApi(parts, method, req, body, url) {
 /* ------------------------------------------------------------------ */
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  // on Vercel every /api/* address is rewritten to /api/index?__path=... (vercel.json)
+  const routed = url.searchParams.get('__path');
+  url.searchParams.delete('__path');
+  const parts = (routed ?? url.pathname.replace(/^\/api\/?/, '')).split('/').filter(Boolean).map(decodeURIComponent);
   const method = String(req.method || 'GET').toUpperCase();
 
   try {
