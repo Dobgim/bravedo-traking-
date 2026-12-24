@@ -12,6 +12,7 @@ const PARTNERS = [
   { name: 'DHL', src: '/uploads/2026/03/dhl.svg', className: 'dhl' },
   { name: 'UPS', src: '/uploads/2026/03/ups.svg', className: 'ups' },
   { name: 'Archer Western', src: '/uploads/2026/03/archerwestern.png', className: 'archer' },
+  { name: 'Huffines Communities', src: '/uploads/2026/03/huffines-communities.jpg', className: 'huffines' },
 ];
 
 const SERVICES = [
@@ -123,15 +124,32 @@ export function TrustedPartners() {
           <ul className="wbxh-marquee__track">
             {row.map((partner, i) => (
               <li key={i} aria-hidden={i >= PARTNERS.length ? 'true' : undefined}>
-                <img
-                  src={partner.src}
-                  alt={i >= PARTNERS.length ? '' : partner.name}
-                  className={`wbxh-marquee__logo--${partner.className}`}
-                  loading="lazy"
-                  decoding="async"
-                  width="200"
-                  height="72"
-                />
+                {partner.className === 'huffines' ? (
+                  <div className="huffines-partner-logo">
+                    <img
+                      src={partner.src}
+                      alt={i >= PARTNERS.length ? '' : partner.name}
+                      loading="lazy"
+                      decoding="async"
+                      width="200"
+                      height="84"
+                    />
+                    <span aria-hidden="true">
+                      HUFFINES
+                      <small>communities</small>
+                    </span>
+                  </div>
+                ) : (
+                  <img
+                    src={partner.src}
+                    alt={i >= PARTNERS.length ? '' : partner.name}
+                    className={`wbxh-marquee__logo--${partner.className}`}
+                    loading="lazy"
+                    decoding="async"
+                    width="200"
+                    height="72"
+                  />
+                )}
               </li>
             ))}
           </ul>

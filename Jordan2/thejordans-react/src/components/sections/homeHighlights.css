@@ -146,6 +146,35 @@
 .wbxh-marquee__logo--archer {
   width: 180px !important;
 }
+.huffines-partner-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.huffines-partner-logo img {
+  display: block;
+  width: 145px;
+  height: auto;
+  object-fit: contain;
+}
+.huffines-partner-logo > span {
+  color: #53613d;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+}
+.huffines-partner-logo small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 3px;
+}
 @keyframes wbxh-scroll {
   to {
     transform: translateX(calc(-50% - 15px));

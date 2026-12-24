@@ -162,6 +162,22 @@ export default function Partners() {
             </div>
           </div>
         </div>
+        <div className="elementor-element e-con-full e-flex e-con e-child">
+          <div className="huffines-partner-logo">
+            <img
+              src="/uploads/2026/03/huffines-communities.jpg"
+              alt="Huffines Communities"
+              loading="lazy"
+              decoding="async"
+              width="200"
+              height="84"
+            />
+            <span aria-hidden="true">
+              HUFFINES
+              <small>communities</small>
+            </span>
+          </div>
+        </div>
         <div
           className="elementor-element elementor-element-616c4e6 e-con-full e-flex pxl-row-scroll-none pxl-column-none pxl-full-content-with-space-none pxl-container-line-none pxl-container-video-background-none pxl-none overflow-visible e-con e-child "
           data-id="616c4e6"
