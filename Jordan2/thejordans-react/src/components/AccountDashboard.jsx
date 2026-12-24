@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { authMessage, customerAuth, nextPath, useCustomer } from '../lib/customerAuth.js';
-import { cancelWithdrawal, linkShipment, loadWallet, money, requestWithdrawal, unlinkShipment } from '../lib/wallet.js';
+import { cancelWithdrawal, linkShipment, loadWallet, money, moneyList, requestWithdrawal, unlinkShipment } from '../lib/wallet.js';
 import './account.css';
 
 /*
@@ -146,7 +146,7 @@ export default function AccountDashboard() {
           </div>
           <div className="wbd-hero__balance">
             <span>Available to withdraw</span>
-            <strong>{wallet ? money(wallet.totals.available) : '—'}</strong>
+            <strong>{wallet ? moneyList(wallet.totals.available) : '—'}</strong>
           </div>
         </div>
         <nav className="wbd-wrap wbd-tabs" role="tablist" aria-label="Account sections">
@@ -197,7 +197,8 @@ export default function AccountDashboard() {
 
       {withdrawFor && (
         <WithdrawDialog
-          shipment={withdrawFor}
+          shipment={withdrawFor.shipment}
+          balance={withdrawFor.balance}
           onClose={() => setWithdrawFor(null)}
           onDone={async () => {
             setWithdrawFor(null);
@@ -248,7 +249,7 @@ function Overview({ wallet, reload, setFlash, onWithdraw, go }) {
     { label: 'Total paid', value: t?.paid, icon: I.wallet, tone: 'navy', note: `${wallet?.payments.length ?? 0} payment(s)` },
     { label: 'Available to withdraw', value: t?.available, icon: I.check, tone: 'green', note: 'From delivered shipments' },
     { label: 'Locked until delivery', value: t?.locked, icon: I.lock, tone: 'amber', note: 'Released when delivered' },
-    { label: 'Withdrawn', value: t?.withdrawn, icon: I.out, tone: 'red', note: t?.pending ? `${money(t.pending)} pending` : 'Paid out to you' },
+    { label: 'Withdrawn', value: t?.withdrawn, icon: I.out, tone: 'red', note: t && Object.values(t.pending).some((v) => v > 0) ? `${moneyList(t.pending)} pending` : 'Paid out to you' },
   ];
 
   return (
@@ -260,7 +261,7 @@ function Overview({ wallet, reload, setFlash, onWithdraw, go }) {
               <Svg d={c.icon} />
             </span>
             <span className="wbd-stat__label">{c.label}</span>
-            <strong className="wbd-stat__value">{wallet ? money(c.value) : '—'}</strong>
+            <strong className="wbd-stat__value">{wallet ? moneyList(c.value) : '—'}</strong>
             <span className="wbd-stat__note">{c.note}</span>
           </div>
         ))}
@@ -313,28 +314,39 @@ function Overview({ wallet, reload, setFlash, onWithdraw, go }) {
                   )}
                 </div>
                 <div className="wbd-ship__money">
-                  <span>
-                    Paid <strong>{money(s.paid)}</strong>
-                  </span>
-                  <span>
-                    {s.delivered ? 'Available' : 'Locked'} <strong className={s.delivered ? 'is-ok' : ''}>{money(s.delivered ? s.available : s.paid - s.withdrawn - s.pending)}</strong>
-                  </span>
+                  {s.balances.length ? (
+                    s.balances.map((b) => (
+                      <span key={b.currency}>
+                        Paid <strong>{money(b.paid, b.currency)}</strong>
+                        {' · '}
+                        {s.delivered ? 'available' : 'locked'}{' '}
+                        <strong className={s.delivered && b.available > 0 ? 'is-ok' : ''}>
+                          {money(s.delivered ? b.available : b.locked, b.currency)}
+                        </strong>
+                      </span>
+                    ))
+                  ) : (
+                    <span>No payments yet</span>
+                  )}
                 </div>
                 <div className="wbd-ship__actions">
                   <a className="wbd-btn wbd-btn--ghost wbd-btn--sm" href={`/track?code=${encodeURIComponent(s.trackingNumber)}`}>
                     Track
                   </a>
-                  {s.paid > 0 ? (
+                  {s.hasPayments ? (
                     s.delivered ? (
-                      <button
-                        type="button"
-                        className="wbd-btn wbd-btn--green wbd-btn--sm"
-                        disabled={s.available <= 0}
-                        onClick={() => onWithdraw(s)}
-                        title={s.available <= 0 ? 'Nothing left to withdraw on this shipment' : undefined}
-                      >
-                        Withdraw
-                      </button>
+                      s.balances.map((b) => (
+                        <button
+                          key={b.currency}
+                          type="button"
+                          className="wbd-btn wbd-btn--green wbd-btn--sm"
+                          disabled={b.available <= 0}
+                          onClick={() => onWithdraw({ shipment: s, balance: b })}
+                          title={b.available <= 0 ? `Nothing left to withdraw in ${b.currency}` : undefined}
+                        >
+                          Withdraw{s.balances.length > 1 ? ` ${b.currency}` : ''}
+                        </button>
+                      ))
                     ) : (
                       <span className="wbd-locked" title="You can withdraw once this shipment is delivered">
                         <Svg d={I.lock} size={15} /> After delivery
@@ -382,7 +394,7 @@ function Payments({ wallet }) {
           <h2>Payment history</h2>
           <p>Every payment you made to {SITE}, as recorded by our team.</p>
         </div>
-        <strong className="wbd-total">{money(wallet.totals.paid)}</strong>
+        <strong className="wbd-total">{moneyList(wallet.totals.paid)}</strong>
       </div>
       {!wallet.payments.length ? (
         <div className="wbd-empty">
@@ -412,7 +424,7 @@ function Payments({ wallet }) {
                     {p.note && <span className="wbd-muted wbd-small wbd-block">{p.note}</span>}
                   </td>
                   <td className="wbd-muted">{p.reference || '—'}</td>
-                  <td className="num strong">{money(p.amount)}</td>
+                  <td className="num strong">{money(p.amount, p.currency)}</td>
                 </tr>
               ))}
             </tbody>
@@ -427,7 +439,7 @@ function Withdrawals({ wallet, reload, setFlash }) {
   if (!wallet) return <p className="wbd-muted">Loading…</p>;
 
   const cancel = async (w) => {
-    if (!window.confirm(`Cancel your request for ${money(w.amount)}?`)) return;
+    if (!window.confirm(`Cancel your request for ${money(w.amount, w.currency)}?`)) return;
     try {
       await cancelWithdrawal(w.id);
       await reload();
@@ -477,7 +489,7 @@ function Withdrawals({ wallet, reload, setFlash }) {
                       {w.adminNote && <span className="wbd-muted wbd-small wbd-block">{w.adminNote}</span>}
                       {w.processedAt && <span className="wbd-muted wbd-small wbd-block">{date(w.processedAt)}</span>}
                     </td>
-                    <td className="num strong">{money(w.amount)}</td>
+                    <td className="num strong">{money(w.amount, w.currency)}</td>
                     <td className="num">
                       {w.status === 'pending' && (
                         <button type="button" className="wbd-linkbtn" onClick={() => cancel(w)}>
@@ -496,8 +508,8 @@ function Withdrawals({ wallet, reload, setFlash }) {
   );
 }
 
-function WithdrawDialog({ shipment, onClose, onDone }) {
-  const [amount, setAmount] = useState(String(shipment.available.toFixed(2)));
+function WithdrawDialog({ shipment, balance, onClose, onDone }) {
+  const [amount, setAmount] = useState(String(balance.available.toFixed(2)));
   const [method, setMethod] = useState(METHODS[0]);
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
@@ -513,11 +525,11 @@ function WithdrawDialog({ shipment, onClose, onDone }) {
     e.preventDefault();
     const value = Math.round(Number(amount) * 100) / 100;
     if (!(value > 0)) return setErr('Please enter an amount greater than zero.');
-    if (value > shipment.available) return setErr(`You can withdraw up to ${money(shipment.available)} for this shipment.`);
+    if (value > balance.available) return setErr(`You can withdraw up to ${money(balance.available, balance.currency)} for this shipment.`);
     setBusy(true);
     setErr('');
     try {
-      await requestWithdrawal({ shipmentId: shipment.id, amount: value, method, details: details.trim() });
+      await requestWithdrawal({ shipmentId: shipment.id, currency: balance.currency, amount: value, method, details: details.trim() });
       await onDone();
     } catch (error) {
       setErr(error.message);
@@ -543,12 +555,12 @@ function WithdrawDialog({ shipment, onClose, onDone }) {
         </div>
         <p className="wbd-muted">
           Shipment <span className="wbd-mono">{shipment.trackingNumber}</span> · available{' '}
-          <strong className="is-ok">{money(shipment.available)}</strong>
+          <strong className="is-ok">{money(balance.available, balance.currency)}</strong>
         </p>
 
         <label className="wbd-field">
-          <span>Amount (USD)</span>
-          <input type="number" min="0.01" step="0.01" max={shipment.available} value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <span>Amount ({balance.currency})</span>
+          <input type="number" min="0.01" step="0.01" max={balance.available} value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </label>
         <label className="wbd-field">
           <span>Pay me by</span>
@@ -563,7 +575,7 @@ function WithdrawDialog({ shipment, onClose, onDone }) {
           <textarea rows={3} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} placeholder={placeholder} required />
         </label>
         {err && <p className="wbd-error">{err}</p>}
-        <p className="wbd-fine">Our team checks every request and sends the money, usually within 1–3 business days. Only you and our team can see these details.</p>
+        <p className="wbd-fine">You are paid in {balance.currency}, the currency you paid in. Our team checks every request and sends the money, usually within 1–3 business days. Only you and our team can see these details.</p>
         <div className="wbd-modal__actions">
           <button type="button" className="wbd-btn wbd-btn--ghost" onClick={onClose}>
             Cancel

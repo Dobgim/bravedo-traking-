@@ -12,9 +12,13 @@ function friendlyError(error) {
   if (error?.code === '23514' && msg.includes('tracking_number')) {
     return new Error('The tracking number may only use letters, numbers and dashes (4–40 characters).');
   }
+  if (error?.code === '23514' && msg.includes('currency_check')) return new Error('This currency is not accepted.');
   if (error?.code === '23514') return new Error('Some details are missing or invalid. Please check the required fields.');
   if (error?.code === '23503' && /customer_(payments|withdrawals)/.test(msg)) {
     return new Error('This shipment has customer payments or withdrawals recorded on it, so it cannot be deleted.');
+  }
+  if (/currency/i.test(msg) && /does not exist|schema cache|could not find/i.test(msg)) {
+    return new Error('Currencies are not set up in the database yet. Run the wallet_currencies migration in Supabase.');
   }
   if (/could not find the function|schema cache/i.test(msg) && /admin_customer|customer_/.test(msg)) {
     return new Error('The customer wallet is not set up in the database yet. Run the customer_wallet migration in Supabase.');
@@ -289,16 +293,27 @@ export async function notifyShipment(shipmentId, type, extra = {}) {
 /* ---------------- customers & wallet ---------------- */
 const num = (v) => Number(v) || 0;
 
-/** Registered website customers with their totals. */
+const perCurrency = (o) => Object.fromEntries(Object.entries(o || {}).map(([c, v]) => [c, num(v)]));
+
+/** Registered website customers with their totals (paid / withdrawn per currency). */
 export async function listCustomers() {
   const rows = must(await database().rpc('admin_customers')) || [];
-  return rows.map((c) => ({ ...c, paid: num(c.paid), withdrawn: num(c.withdrawn) }));
+  return rows.map((c) => ({ ...c, paid: perCurrency(c.paid), withdrawn: perCurrency(c.withdrawn) }));
 }
 
-/** Per-shipment balances for one customer. */
+/** One customer's shipments, each with balances per currency. */
 export async function getCustomerWallet(userId) {
   const rows = must(await database().rpc('admin_customer_wallet', { p_user: userId })) || [];
-  return rows.map((r) => ({ ...r, paid: num(r.paid), withdrawn: num(r.withdrawn), pending: num(r.pending), available: num(r.available) }));
+  return rows.map((r) => ({
+    ...r,
+    balances: (r.balances || []).map((b) => ({
+      currency: b.currency || 'USD',
+      paid: num(b.paid),
+      withdrawn: num(b.withdrawn),
+      pending: num(b.pending),
+      available: num(b.available),
+    })),
+  }));
 }
 
 export async function listCustomerPayments(userId) {
@@ -314,7 +329,7 @@ export async function listCustomerPayments(userId) {
 }
 
 /** Records a payment; the shipment is found by its tracking number. */
-export async function addCustomerPayment({ userId, trackingNumber, amount, method, reference, note, paidAt }) {
+export async function addCustomerPayment({ userId, trackingNumber, amount, currency, method, reference, note, paidAt }) {
   const code = String(trackingNumber || '').replace(/\s/g, '').toUpperCase();
   const ship = must(await database().from('shipments').select('id').eq('tracking_number', code).maybeSingle());
   if (!ship) throw new Error(`There is no shipment with tracking number ${code || '(empty)'}.`);
@@ -325,6 +340,7 @@ export async function addCustomerPayment({ userId, trackingNumber, amount, metho
         user_id: userId,
         shipment_id: ship.id,
         amount: Math.round(Number(amount) * 100) / 100,
+        currency: currency || 'USD',
         method: method.trim(),
         reference: reference.trim(),
         note: note.trim(),

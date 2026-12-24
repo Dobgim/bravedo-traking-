@@ -25,33 +25,38 @@ async function call(fn, args) {
 
 const n = (v) => Number(v) || 0;
 
-/** { shipments, payments, withdrawals, totals } */
+/**
+ * { shipments, payments, withdrawals, totals }
+ * Each shipment has balances: one entry per currency it was paid in.
+ * totals.paid / available / locked / withdrawn / pending are per currency,
+ * e.g. { USD: 120, EUR: 40 } - different currencies are never added together.
+ */
 export async function loadWallet() {
   const data = (await call('my_wallet')) || {};
-  const shipments = (data.shipments || []).map((s) => ({
-    ...s,
-    paid: n(s.paid),
-    withdrawn: n(s.withdrawn),
-    pending: n(s.pending),
-    available: n(s.available),
-  }));
-  const sum = (key) => shipments.reduce((t, s) => t + s[key], 0);
-  const paid = sum('paid');
-  const withdrawn = sum('withdrawn');
-  const pending = sum('pending');
-  const available = sum('available');
+  const totals = { paid: {}, available: {}, locked: {}, withdrawn: {}, pending: {} };
+  const add = (key, cur, v) => {
+    totals[key][cur] = (totals[key][cur] || 0) + v;
+  };
+  const shipments = (data.shipments || []).map((s) => {
+    const balances = (s.balances || []).map((b) => {
+      const row = {
+        currency: b.currency || 'USD',
+        paid: n(b.paid),
+        withdrawn: n(b.withdrawn),
+        pending: n(b.pending),
+        available: n(b.available),
+      };
+      row.locked = s.delivered ? 0 : Math.max(row.paid - row.withdrawn - row.pending, 0);
+      ['paid', 'withdrawn', 'pending', 'available', 'locked'].forEach((k) => add(k, row.currency, row[k]));
+      return row;
+    });
+    return { ...s, balances, hasPayments: balances.some((b) => b.paid > 0) };
+  });
   return {
     shipments,
-    payments: (data.payments || []).map((p) => ({ ...p, amount: n(p.amount) })),
-    withdrawals: (data.withdrawals || []).map((w) => ({ ...w, amount: n(w.amount) })),
-    totals: {
-      paid,
-      withdrawn,
-      pending,
-      available,
-      // money on shipments that are not delivered yet
-      locked: Math.max(paid - withdrawn - pending - available, 0),
-    },
+    payments: (data.payments || []).map((p) => ({ ...p, amount: n(p.amount), currency: p.currency || 'USD' })),
+    withdrawals: (data.withdrawals || []).map((w) => ({ ...w, amount: n(w.amount), currency: w.currency || 'USD' })),
+    totals,
   };
 }
 
@@ -74,9 +79,14 @@ async function action(fn, args) {
 
 export const linkShipment = (code) => action('link_my_shipment', { p_code: code });
 export const unlinkShipment = (id) => action('unlink_my_shipment', { p_shipment_id: id });
-export const requestWithdrawal = ({ shipmentId, amount, method, details }) =>
-  action('request_withdrawal', { p_shipment_id: shipmentId, p_amount: amount, p_method: method, p_details: details });
+export const requestWithdrawal = ({ shipmentId, currency, amount, method, details }) =>
+  action('request_withdrawal', {
+    p_shipment_id: shipmentId,
+    p_currency: currency,
+    p_amount: amount,
+    p_method: method,
+    p_details: details,
+  });
 export const cancelWithdrawal = (id) => action('cancel_my_withdrawal', { p_id: id });
 
-export const money = (v) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) || 0);
+export { money, moneyList } from './currencies.js';

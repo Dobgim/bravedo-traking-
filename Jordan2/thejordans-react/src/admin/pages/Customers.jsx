@@ -11,6 +11,7 @@ import {
   processWithdrawal,
 } from '../data.js';
 import { EmptyState, ErrorBox, Icon, Loading, PageHeader, StatusBadge, formatDate } from '../ui.jsx';
+import { currencyOptions, money, moneyList } from '../../lib/currencies.js';
 
 /*
  * Customers & wallet.
@@ -24,7 +25,6 @@ import { EmptyState, ErrorBox, Icon, Loading, PageHeader, StatusBadge, formatDat
  * request Paid (or Rejects it with a reason the customer sees).
  */
 
-const money = (v) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(v) || 0);
 const W_TONE = { pending: 'warn', paid: 'ok', rejected: 'bad' };
 const W_LABEL = { pending: 'Pending', paid: 'Paid out', rejected: 'Rejected' };
 const METHODS = ['Bank transfer', 'Cash', 'PayPal', 'Zelle', 'Cash App', 'Venmo', 'Card', 'Other'];
@@ -39,8 +39,8 @@ function ProcessButtons({ w, onDone, onError }) {
   const run = async (status) => {
     const note =
       status === 'paid'
-        ? window.prompt(`Mark ${money(w.amount)} as paid out?\n\nOptional note for the customer (e.g. transfer reference):`, '')
-        : window.prompt(`Reject this request for ${money(w.amount)}?\n\nReason (the customer sees it):`, '');
+        ? window.prompt(`Mark ${money(w.amount, w.currency)} as paid out?\n\nOptional note for the customer (e.g. transfer reference):`, '')
+        : window.prompt(`Reject this request for ${money(w.amount, w.currency)}?\n\nReason (the customer sees it):`, '');
     if (note === null) return;
     setBusy(true);
     try {
@@ -135,7 +135,7 @@ export default function Customers() {
                         {w.details}
                       </div>
                     </td>
-                    <td className="strong">{money(w.amount)}</td>
+                    <td className="strong">{money(w.amount, w.currency)}</td>
                     <td className="muted">{formatDate(w.created_at, true)}</td>
                     <td>
                       <ProcessButtons w={w} onDone={reloadAll} onError={setActionError} />
@@ -197,8 +197,8 @@ export default function Customers() {
                     <td className="muted">{c.phone || '—'}</td>
                     <td className="muted">{formatDate(c.createdAt)}</td>
                     <td>{c.shipments}</td>
-                    <td className="strong">{money(c.paid)}</td>
-                    <td>{money(c.withdrawn)}</td>
+                    <td className="strong">{moneyList(c.paid)}</td>
+                    <td>{moneyList(c.withdrawn)}</td>
                     <td>{c.pendingRequests > 0 && <span className="badge badge--warn">{c.pendingRequests} request(s)</span>}</td>
                   </tr>
                 ))}
@@ -214,7 +214,7 @@ export default function Customers() {
 /* ------------------------------------------------------------------ */
 
 const today = () => new Date().toISOString().slice(0, 10);
-const emptyPayment = () => ({ trackingNumber: '', amount: '', method: METHODS[0], reference: '', note: '', paidAt: today() });
+const emptyPayment = (currency = 'USD') => ({ trackingNumber: '', amount: '', currency, method: METHODS[0], reference: '', note: '', paidAt: today() });
 
 export function CustomerDetail() {
   const { id } = useParams();
@@ -259,8 +259,8 @@ export function CustomerDetail() {
     setDone('');
     try {
       await addCustomerPayment({ userId: id, ...form });
-      setDone(`${money(amount)} recorded for ${form.trackingNumber.trim().toUpperCase()}. The customer sees it in their account now.`);
-      setForm({ ...emptyPayment(), trackingNumber: form.trackingNumber });
+      setDone(`${money(amount, form.currency)} recorded for ${form.trackingNumber.trim().toUpperCase()}. The customer sees it in their account now.`);
+      setForm({ ...emptyPayment(form.currency), trackingNumber: form.trackingNumber });
       await reloadAll();
     } catch (err) {
       setError(err.message);
@@ -269,7 +269,7 @@ export function CustomerDetail() {
   };
 
   const removePayment = async (p) => {
-    if (!window.confirm(`Delete the payment of ${money(p.amount)} for ${p.trackingNumber}? The customer will no longer see it.`)) return;
+    if (!window.confirm(`Delete the payment of ${money(p.amount, p.currency)} for ${p.trackingNumber}? The customer will no longer see it.`)) return;
     try {
       await deleteCustomerPayment(p.id);
       await reloadAll();
@@ -279,9 +279,9 @@ export function CustomerDetail() {
   };
 
   const ships = wallet.data || [];
-  const totals = ships.reduce(
-    (t, s) => ({ paid: t.paid + s.paid, available: t.available + s.available, withdrawn: t.withdrawn + s.withdrawn, pending: t.pending + s.pending }),
-    { paid: 0, available: 0, withdrawn: 0, pending: 0 }
+  const totals = { paid: {}, available: {}, pending: {}, withdrawn: {} };
+  ships.forEach((s) =>
+    s.balances.forEach((b) => Object.keys(totals).forEach((k) => (totals[k][b.currency] = (totals[k][b.currency] || 0) + b[k])))
   );
 
   return (
@@ -303,7 +303,7 @@ export function CustomerDetail() {
             <span className={`stat__icon stat__icon--${tone}`}>
               <Icon name={tone === 'green' ? 'check' : tone === 'red' ? 'arrow' : 'box'} />
             </span>
-            <span className="stat__value">{money(value)}</span>
+            <span className="stat__value" style={{ fontSize: 20, overflowWrap: 'anywhere' }}>{moneyList(value)}</span>
             <span className="stat__label">{label}</span>
           </div>
         ))}
@@ -335,8 +335,18 @@ export function CustomerDetail() {
                 </datalist>
               </label>
               <label className="field">
-                <span>Amount (USD)</span>
+                <span>Amount</span>
                 <input type="number" min="0.01" step="0.01" value={form.amount} onChange={set('amount')} required />
+              </label>
+              <label className="field">
+                <span>Currency</span>
+                <select value={form.currency} onChange={set('currency')}>
+                  {currencyOptions().map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className="field">
                 <span>Method</span>
@@ -407,14 +417,22 @@ export function CustomerDetail() {
                           <StatusBadge status={s.status} />
                         </div>
                       </td>
-                      <td className="strong">{money(s.paid)}</td>
+                      <td className="strong">
+                        {s.balances.length ? s.balances.map((b) => <div key={b.currency}>{money(b.paid, b.currency)}</div>) : '—'}
+                      </td>
                       <td>
-                        {s.delivered ? (
-                          <span className="strong">{money(s.available)}</span>
+                        {!s.balances.length ? (
+                          <span className="muted small">—</span>
+                        ) : s.delivered ? (
+                          s.balances.map((b) => (
+                            <div key={b.currency}>
+                              <span className="strong">{money(b.available, b.currency)}</span>
+                              {b.pending > 0 && <span className="muted small"> · {money(b.pending, b.currency)} requested</span>}
+                            </div>
+                          ))
                         ) : (
                           <span className="muted small">Locked until delivered</span>
                         )}
-                        {s.pending > 0 && <div className="muted small">{money(s.pending)} requested</div>}
                       </td>
                     </tr>
                   ))}
@@ -437,7 +455,7 @@ export function CustomerDetail() {
           </div>
         ) : !payments.data.length ? (
           <EmptyState icon="box" title="No payments recorded">
-            Use the form above each time this customer pays you.
+            Use the form above each time this customer pays you, in any currency.
           </EmptyState>
         ) : (
           <div className="table-wrap">
@@ -459,7 +477,7 @@ export function CustomerDetail() {
                     <td className="mono">{p.trackingNumber}</td>
                     <td>{p.method || '—'}</td>
                     <td className="muted small">{[p.reference, p.note].filter(Boolean).join(' · ') || '—'}</td>
-                    <td className="strong">{money(p.amount)}</td>
+                    <td className="strong">{money(p.amount, p.currency)}</td>
                     <td className="row-actions">
                       <button type="button" className="icon-btn icon-btn--danger" onClick={() => removePayment(p)} aria-label="Delete payment">
                         <Icon name="trash" size={16} />
@@ -511,7 +529,7 @@ export function CustomerDetail() {
                         {w.details}
                       </div>
                     </td>
-                    <td className="strong">{money(w.amount)}</td>
+                    <td className="strong">{money(w.amount, w.currency)}</td>
                     <td>
                       <WBadge status={w.status} />
                       {w.admin_note && <div className="muted small">{w.admin_note}</div>}

@@ -90,8 +90,9 @@
 }
 .wbd-hero__balance strong {
   display: block;
+  max-width: 420px;
   margin-top: 2px;
-  font: 700 30px 'Geologica', sans-serif;
+  font: 700 28px/1.25 'Geologica', sans-serif;
   color: #fff;
 }
 
@@ -219,7 +220,8 @@
 }
 .wbd-stat__value {
   margin: 4px 0 2px;
-  font: 700 26px 'Geologica', sans-serif;
+  font: 700 24px/1.3 'Geologica', sans-serif;
+  overflow-wrap: anywhere;
 }
 .wbd-stat__note {
   color: var(--muted);

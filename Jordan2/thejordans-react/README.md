@@ -102,6 +102,12 @@ by row-level security). Customers reach their own records only through
 `request_withdrawal()` and `cancel_my_withdrawal()`, which always act on the
 signed-in user; the delivery rule and the balance check are enforced there.
 
+Payments and withdrawals can be in any currency except the CFA francs (XOF,
+XAF), which the database refuses. Balances are kept per currency (euros and
+dollars are never added together) and a withdrawal is paid in the currency
+the customer paid in: `20261225000000_wallet_currencies.sql`, run after the
+wallet migration.
+
 ## Responsive layout and theme start-up
 
 - **Theme scripts start in the original order.** `src/useLegacyScripts.js`
