@@ -88,10 +88,11 @@ async function migrate(backend) {
   await backend.transaction(async (tx) => {
     // only one server instance applies the schema at a time
     await tx.query('select pg_advisory_xact_lock(727274)');
-    const again = await tx
-      .query("select version from public.schema_meta where id = 1")
-      .then((rows) => rows[0]?.version || 0)
-      .catch(() => 0);
+    // (an error inside a Postgres transaction would abort it, so check the table exists first)
+    const [{ exists }] = await tx.query("select to_regclass('public.schema_meta') is not null as exists");
+    const again = exists
+      ? await tx.query('select version from public.schema_meta where id = 1').then((rows) => rows[0]?.version || 0)
+      : 0;
     if (again >= SCHEMA_VERSION) return;
     if (backend.kind === 'pglite') {
       // PGlite's transaction query runs one statement per call: use exec outside
