@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useResource } from '../api.js';
 import { useAuth } from '../AdminApp.jsx';
-import { changePassword, getSettings, grantAdmin, listAdmins, removeAdmin, saveSettings } from '../data.js';
+import { changePassword, getSettings, grantAdmin, importOldData, listAdmins, removeAdmin, saveSettings } from '../data.js';
 import { ErrorBox, Icon, Loading, PageHeader, formatDate } from '../ui.jsx';
 
 /* Everything configurable lives here and in the database - nothing is kept on a local machine. */
@@ -13,6 +13,7 @@ export default function Settings() {
       <PageHeader title="Settings" subtitle="Your account, the tracking map, invoice details and administrators." />
       <div className="grid-2 grid-2--even">
         <div className="stack">
+          <ImportCard />
           <AccountCard />
           {settings.data ? <MapsCard initial={settings.data} /> : <LoadingCard title="Google Maps" state={settings} />}
           <AdminsCard />
@@ -55,6 +56,70 @@ function useSaver() {
     }
   };
   return { busy, error, done, setError, run };
+}
+
+/* Copies the shipments etc. from the old Supabase database (server/importSupabase.js). */
+function ImportCard() {
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [result, setResult] = useState(null);
+  const saver = useSaver();
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const submit = (e) => {
+    e.preventDefault();
+    setResult(null);
+    saver.run(async () => {
+      setResult(await importOldData(form.email.trim(), form.password));
+      setForm({ email: '', password: '' });
+    }, 'Your old data is back.');
+  };
+
+  const LABELS = {
+    shipments: 'Shipments',
+    shipment_events: 'Tracking updates',
+    event_photos: 'Delivery photos',
+    quotes: 'Quote requests',
+    subscribers: 'Subscribers',
+    email_log: 'Email history',
+  };
+
+  return (
+    <section className="card">
+      <div className="card__head">
+        <h2>Bring back data from the old system</h2>
+      </div>
+      <form className="card__body stack stack--tight" onSubmit={submit}>
+        <p className="form-note" style={{ margin: 0 }}>
+          Copies all shipments, tracking history, quote requests, subscribers and company settings from the old database. Sign in with
+          the email and password you used on the <strong>old</strong> admin dashboard. Nothing already here is overwritten, so you can run
+          it again safely.
+        </p>
+        {saver.error && <ErrorBox message={saver.error} />}
+        {saver.done && result && (
+          <div className="alert alert--success">
+            {saver.done}{' '}
+            {Object.entries(LABELS)
+              .map(([k, label]) => `${label}: ${result.added?.[k] ?? 0} added (of ${result.read?.[k] ?? 0})`)
+              .join(' · ')}
+          </div>
+        )}
+        <div className="form-grid">
+          <label className="field">
+            <span>Old admin email</span>
+            <input type="email" value={form.email} onChange={set('email')} autoComplete="off" required />
+          </label>
+          <label className="field">
+            <span>Old admin password</span>
+            <input type="password" value={form.password} onChange={set('password')} autoComplete="off" required />
+          </label>
+        </div>
+        <button type="submit" className="btn btn--primary" disabled={saver.busy}>
+          <Icon name="truck" size={16} />
+          {saver.busy ? 'Copying… this can take a minute' : 'Bring back my shipments'}
+        </button>
+      </form>
+    </section>
+  );
 }
 
 function AccountCard() {

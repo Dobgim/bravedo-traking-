@@ -228,6 +228,11 @@ export async function changePassword(_email, currentPassword, newPassword) {
   await call('password', 'POST', { currentPassword, newPassword });
 }
 
+/** Copies shipments, history, quotes, subscribers and settings from the old Supabase database. */
+export async function importOldData(email, password) {
+  return call('import-old', 'POST', { email, password });
+}
+
 /* ---------------- email notifications ---------------- */
 export async function listEmailLog(shipmentId) {
   return (await call(`shipments/${shipmentId}/emails`)).map((r) => ({

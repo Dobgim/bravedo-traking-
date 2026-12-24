@@ -23,6 +23,7 @@ import {
   signSession,
 } from './auth.js';
 import { notifyShipment, sendAccountEmail, smtpConfigured } from './email.js';
+import { importFromSupabase } from './importSupabase.js';
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                              */
@@ -619,6 +620,10 @@ async function adminApi(parts, method, req, body, url) {
       await query('update auth.users set password_hash = $2, updated_at = now() where id = $1', [me.id, await hashPassword(password)]);
       return data({ ok: true });
     }
+
+    /* ---- bring back the old Supabase data ---- */
+    case 'POST import-old':
+      return data(await importFromSupabase({ email: body.email, password: body.password }));
 
     /* ---- customers & wallet ---- */
     case 'GET customers':
